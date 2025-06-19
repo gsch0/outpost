@@ -1,0 +1,6 @@
+{
+    "files.associations": {
+        "enet.h": "c",
+        "gamescreen.hpp": "c"
+    }
+}
