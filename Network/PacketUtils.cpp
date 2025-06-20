@@ -1,5 +1,5 @@
 #include "PacketUtils.hpp"
-#include <cstring>
+
 
 
 
@@ -41,38 +41,35 @@ std::optional<uint8_t> decodeStartGamePacket(const uint8_t* data, size_t size) {
     return nbrePlayer;
 }
 
-// std::vector<uint8_t> createMovesPacket(uint8_t playerId, const std::vector<MoveType>& moves) {
-//     std::vector<uint8_t> packet;
-//     packet.reserve(3 + moves.size()); // type + playerId + size + moves
+std::vector<uint8_t> createMovesPacket(uint8_t playerId, const std::vector<MoveType>& moves) {
+    std::vector<uint8_t> packet;
+    packet.reserve(3 + moves.size()); // 1 byte type + 1 byte playerId + 1 byte movesCount + moves
 
-//     packet.push_back(static_cast<uint8_t>(PacketType::Movement));
-//     packet.push_back(playerId);
-//     packet.push_back(static_cast<uint8_t>(moves.size()));
+    packet.push_back(static_cast<uint8_t>(PacketType::Movement)); // type du packet
+    packet.push_back(playerId);                                   // id du joueur
+    packet.push_back(static_cast<uint8_t>(moves.size()));         // nombre de mouvements
 
-//     for (auto move : moves) {
-//         packet.push_back(static_cast<uint8_t>(move));
-//     }
+    for (MoveType move : moves) {
+        packet.push_back(static_cast<uint8_t>(move));             // ajoute chaque move en uint8_t
+    }
+    return packet;
+}
+std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const uint8_t* data, size_t size) {
+    if (size < 3) return std::nullopt; // Besoin d'au moins type + playerId + movesCount
 
-//     return packet;
-// }
+    if (static_cast<PacketType>(data[0]) != PacketType::Movement)
+        return std::nullopt;
 
-// std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const uint8_t* data, size_t size) {
-//     if (size < 3) return std::nullopt; // type + playerId + taille
+    uint8_t playerId = data[1];
+    uint8_t movesCount = data[2];
 
-//     if (data[0] != static_cast<uint8_t>(PacketType::Movement))
-//         return std::nullopt; // mauvais type de paquet
+    if (size < 3 + movesCount) return std::nullopt; // Vérifie la taille
 
-//     uint8_t playerId = data[1];
-//     uint8_t movesCount = data[2];
-//     if (size < 3 + movesCount)
-//         return std::nullopt; // données incomplètes
+    std::vector<MoveType> moves;
+    moves.reserve(movesCount);
+    for (size_t i = 0; i < movesCount; ++i) {
+        moves.push_back(static_cast<MoveType>(data[3 + i]));
+    }
 
-//     std::vector<MoveType> moves;
-//     moves.reserve(movesCount);
-
-//     for (size_t i = 0; i < movesCount; ++i) {
-//         moves.push_back(static_cast<MoveType>(data[3 + i]));
-//     }
-
-//     return std::make_pair(playerId, moves);
-// }
+    return std::make_pair(playerId, moves);
+}

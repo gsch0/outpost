@@ -53,17 +53,17 @@ void GameScreen::update() {
     if (windowHasFocus) {
         localPlayer.handleInput();
     }
-    // auto now = std::chrono::steady_clock::now();
-    // if (now - lastSendTime >= std::chrono::milliseconds(50)) {
-    //     auto moves = localPlayer.getMoves();
-    //     if (!moves.empty()) {
-    //         auto packet = createMovesPacket(static_cast<uint8_t>(id),moves);
-    //         // client->sendReliable(packet);
+    auto now = std::chrono::steady_clock::now();
+    if (now - lastSendTime >= std::chrono::milliseconds(50)) {
+        auto moves = localPlayer.getMoves();
+        if (!moves.empty()) {
+            auto packet = createMovesPacket(static_cast<uint8_t>(id),moves);
+            client->sendReliable(packet);
 
-    //         localPlayer.clearMoves(); // vider les moves après envoi
-    //     }
-    //     lastSendTime = now;
-    // }
+            localPlayer.clearMoves(); // vider les moves après envoi
+        }
+        lastSendTime = now;
+    }
 }
 
 void GameScreen::render() {

@@ -1,7 +1,9 @@
 #pragma once
-#include <SFML/Graphics.hpp>
-#include <string>
 #include "NetworkClient.hpp"
+
+#include <SFML/Graphics.hpp>
+#include <iostream>
+#include <string>
 
 class ConnectScreen {
 public:

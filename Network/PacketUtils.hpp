@@ -1,9 +1,11 @@
 #pragma once
+
+#include "MoveType.hpp"
 #include <string>
 #include <vector>
 #include <cstdint>
 #include <optional> 
-
+#include <cstring>
 
 enum class PacketType : uint8_t {
     Unknown =0,
@@ -15,13 +17,7 @@ enum class PacketType : uint8_t {
     // ...
 };
 
-// enum class MoveType : uint8_t {
-//     None = 0,
-//     Up=1,
-//     Right=2,
-//     Down =3,
-//     Left=4,
-// };
+
 
 
 PacketType getPacketType(const uint8_t* data, size_t size);
@@ -30,5 +26,5 @@ std::optional<uint8_t> decodeIdPacket(const uint8_t* data, size_t size);
 std::vector<uint8_t> createStartGamePacket(uint8_t nbrePlayer);
 std::optional<uint8_t> decodeStartGamePacket(const uint8_t* data, size_t size);
 
-// std::vector<uint8_t> createMovesPacket(const std::vector<MoveType>& moves);
-// std::optional<std::vector<MoveType>> decodeMovesPacket(const uint8_t* data, size_t size)
+std::vector<uint8_t> createMovesPacket(uint8_t playerId, const std::vector<MoveType>& moves);
+std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const uint8_t* data, size_t size);

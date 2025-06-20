@@ -1,6 +1,5 @@
 #include "NetworkClient.hpp"
-#include <iostream>
-#include <cstring>
+
 
 NetworkClient::NetworkClient() {}
 

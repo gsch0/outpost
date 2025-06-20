@@ -91,24 +91,24 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
             onGameStart();
             break;
         }
-        // case PacketType::Movement:{
-        //     auto decoded = decodeMovesPacket(data, size);
-        //     if (!decoded) {
-        //         std::cerr << "Erreur: paquet Movement mal formé\n";
-        //         break;
-        //     }
+        case PacketType::Movement:{
+            
+            auto result = decodeMovesPacket(data, size);
+            if (result) {
+                uint8_t playerId = result->first;
+                const std::vector<MoveType>& moves = result->second;
 
-        //     uint8_t playerId = decoded->first;
-        //     const std::vector<MoveType>& moves = decoded->second;
-
-        //     std::cout << ">> Movement reçu du joueur ID " << static_cast<int>(playerId) << " : ";
-
-        //     for (auto move : moves) {
-        //         std::cout << static_cast<int>(move) << " ";
-        //     }
-        //     std::cout << "\n";
-        //     break;
-        // }
+                // Traitement des mouvements reçus
+                std::cout << "Mouvements du joueur " << (int)playerId << " : ";
+                for (MoveType move : moves) {
+                    std::cout << static_cast<int>(move) << " ";
+                }
+                std::cout << std::endl;
+            } else {
+                std::cout << "Paquet de mouvements invalide ou corrompu !" << std::endl;
+            }
+            break;
+        }
         default:{
             std::cout << ">> Paquet inconnu reçu (type: " << static_cast<int>(type) << ")\n";
             break;

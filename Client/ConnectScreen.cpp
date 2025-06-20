@@ -1,5 +1,5 @@
 #include "ConnectScreen.hpp"
-#include <iostream>
+
 
 ConnectScreen::ConnectScreen(sf::RenderWindow& windowRef) : window(windowRef) {
     if (!font.loadFromFile("Assets/arial.ttf")) {

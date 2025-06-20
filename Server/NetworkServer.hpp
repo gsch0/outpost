@@ -4,7 +4,7 @@
 #include <map>
 #include "../Network/PacketUtils.hpp"
 #include <functional>
-
+#include "../Network/MoveType.hpp"
 struct PlayerInfo {
     int id;
     ENetPeer* peer;

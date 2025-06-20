@@ -1,13 +1,16 @@
 #pragma once
+#include "../Network/PacketUtils.hpp"
+#include <iostream>
+#include <cstring>
+#include <enet/enet.h>
+
 #include <string>
 #include <thread>
 #include <atomic>
 #include <functional>
 #include <mutex>
 #include <queue>
-#include <enet/enet.h>
 #include <optional>
-#include "../Network/PacketUtils.hpp"
 
 class NetworkClient {
 public:
