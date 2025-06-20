@@ -1,0 +1,32 @@
+#pragma once
+
+#include <enet/enet.h>
+#include <map>
+#include "../Network/PacketUtils.hpp"
+#include <functional>
+
+struct PlayerInfo {
+    int id;
+    ENetPeer* peer;
+};
+
+class NetworkServer {
+public:
+    NetworkServer();
+    ~NetworkServer();
+
+    bool start(uint16_t port = 1234);
+    void pollEvents();
+    void broadcast(const std::vector<uint8_t>& data, enet_uint8 channel = 0, enet_uint32 flags = ENET_PACKET_FLAG_RELIABLE);
+    std::function<void()> onGameStart;
+    void stop();
+
+private:
+    ENetHost* server = nullptr;
+    std::map<ENetPeer*, PlayerInfo> connectedPlayers;
+    int nextPlayerId = 1;
+
+    void handleConnect(ENetPeer* peer);
+    void handleReceive(ENetPeer* peer, ENetPacket* packet);
+    void handleDisconnect(ENetPeer* peer);
+};

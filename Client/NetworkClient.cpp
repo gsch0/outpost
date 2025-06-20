@@ -75,10 +75,10 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
         std::cout << "Connected to server.\n";
         connected = true;
 
-        const char* msg = "Bonjour serveur !";
-        ENetPacket* packet = enet_packet_create(msg, strlen(msg) + 1, ENET_PACKET_FLAG_RELIABLE);
-        enet_peer_send(peer, 0, packet);
-        enet_host_flush(client);
+        // const char* msg = "Bonjour serveur !";
+        // ENetPacket* packet = enet_packet_create(msg, strlen(msg) + 1, ENET_PACKET_FLAG_RELIABLE);
+        // enet_peer_send(peer, 0, packet);
+        // enet_host_flush(client);
     } else {
         std::cerr << "Connection to server failed.\n";
         enet_peer_reset(peer);
@@ -110,6 +110,17 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         }
                         break;
                     }  
+                    case PacketType::StartGame:{
+                        
+                        std::optional<int> nbrePlayer = decodeStartGamePacket(data, size);// peut utilisé decodeIdPacket car meme structure de serialization
+                        if (nbrePlayer.has_value()) {
+                            std::cout << "Nbre Player " << nbrePlayer.value() << std::endl;
+                            onStartGameReceived(nbrePlayer.value());
+                        } else {
+                            std::cout << "Erreur décodage ID" << std::endl;
+                        }
+                        break;
+                    }  
                     
                 }
 
@@ -133,7 +144,13 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
     connected = false;
     running = false;
 }
+void NetworkClient::sendReliable(const std::vector<uint8_t>& data) {
+    if (!connected || !peer) return;
 
+    ENetPacket* packet = enet_packet_create(data.data(), data.size(), ENET_PACKET_FLAG_RELIABLE);
+    enet_peer_send(peer, 0, packet);
+    enet_host_flush(client);
+}
 void NetworkClient::processIncomingMessages(std::function<void(const std::string&)> handler) {
     std::lock_guard<std::mutex> lock(queueMutex);
     while (!messageQueue.empty()) {

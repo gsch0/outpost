@@ -1,6 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <string>
+#include "NetworkClient.hpp"
 
 class ConnectScreen {
 public:
@@ -21,6 +22,7 @@ private:
     sf::Text label;
     sf::RectangleShape inputBox;
     sf::Text inputText;
+    
 
     std::string ip;
     bool connectRequested = false;

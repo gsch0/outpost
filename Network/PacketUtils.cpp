@@ -9,9 +9,16 @@ PacketType getPacketType(const uint8_t* data, size_t size) {
 }
 
 std::vector<uint8_t> createIdPacket(uint8_t id) {
-    std::vector<uint8_t> packet(sizeof(uint8_t) + sizeof(uint8_t)); // 1 octet pour type + 4 pour id
+    std::vector<uint8_t> packet(sizeof(uint8_t) + sizeof(uint8_t)); // 1 octet pour type + 1 pour id
     packet[0] = static_cast<uint8_t>(PacketType::IdPacket);
     std::memcpy(&packet[1], &id, sizeof(uint8_t)); // copier id à partir du 2e octet
+    return packet;
+}
+
+std::vector<uint8_t> createStartGamePacket(uint8_t nbrePlayer) {
+    std::vector<uint8_t> packet(sizeof(uint8_t) + sizeof(uint8_t)); // 1 octet pour type + 1 pour id
+    packet[0] = static_cast<uint8_t>(PacketType::StartGame);
+    std::memcpy(&packet[1], &nbrePlayer, sizeof(uint8_t)); // copier id à partir du 2e octet
     return packet;
 }
 
@@ -25,3 +32,47 @@ std::optional<uint8_t> decodeIdPacket(const uint8_t* data, size_t size) {
     std::memcpy(&id, &data[1], sizeof(uint8_t));
     return id;
 }
+std::optional<uint8_t> decodeStartGamePacket(const uint8_t* data, size_t size) {
+    if (size < 1 + sizeof(uint8_t)) return std::nullopt;
+    if (data[0] != static_cast<uint8_t>(PacketType::StartGame)) return std::nullopt;
+
+    uint8_t nbrePlayer;
+    std::memcpy(&nbrePlayer, &data[1], sizeof(uint8_t));
+    return nbrePlayer;
+}
+
+// std::vector<uint8_t> createMovesPacket(uint8_t playerId, const std::vector<MoveType>& moves) {
+//     std::vector<uint8_t> packet;
+//     packet.reserve(3 + moves.size()); // type + playerId + size + moves
+
+//     packet.push_back(static_cast<uint8_t>(PacketType::Movement));
+//     packet.push_back(playerId);
+//     packet.push_back(static_cast<uint8_t>(moves.size()));
+
+//     for (auto move : moves) {
+//         packet.push_back(static_cast<uint8_t>(move));
+//     }
+
+//     return packet;
+// }
+
+// std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const uint8_t* data, size_t size) {
+//     if (size < 3) return std::nullopt; // type + playerId + taille
+
+//     if (data[0] != static_cast<uint8_t>(PacketType::Movement))
+//         return std::nullopt; // mauvais type de paquet
+
+//     uint8_t playerId = data[1];
+//     uint8_t movesCount = data[2];
+//     if (size < 3 + movesCount)
+//         return std::nullopt; // données incomplètes
+
+//     std::vector<MoveType> moves;
+//     moves.reserve(movesCount);
+
+//     for (size_t i = 0; i < movesCount; ++i) {
+//         moves.push_back(static_cast<MoveType>(data[3 + i]));
+//     }
+
+//     return std::make_pair(playerId, moves);
+// }

@@ -1,40 +1,95 @@
 #include "GameScreen.hpp"
 #include <iostream>
 
-GameScreen::GameScreen(sf::RenderWindow& windowRef, std::atomic<bool>& running, GameState& stateRef)
-    : window(windowRef), networkRunning(running), gameState(stateRef)
+GameScreen::GameScreen(sf::RenderWindow& windowRef, std::atomic<bool>& running, GameState& stateRef,NetworkClient* clientPtr,int playerId)
+    : window(windowRef), networkRunning(running), gameState(stateRef),client(clientPtr),id(playerId),localPlayer(playerId, sf::Vector2f(100.f, 100.f))
 {
     if (!font.loadFromFile("Assets/arial.ttf")) {
         std::cerr << "Erreur : police non chargée.\n";
         std::exit(1);
     }
 
-    window.setTitle("In Game");
-    std::cout << "GameScreen initialized.\n";
-    idLabel.setFont(font);
-    idLabel.setString("ID");
-    idLabel.setCharacterSize(10);
-    idLabel.setPosition(5, 5);
+    window.setTitle("Game "+std::to_string(id));
+    
+    std::cout << "Game initialized.\n";
+    // idLabel.setFont(font);
+    // idLabel.setString("ID");
+    // idLabel.setCharacterSize(20);
+    // idLabel.setPosition(5, 5);
+
+    // connectButton.setSize(sf::Vector2f(200, 40));
+    // connectButton.setPosition(300.f, 550.f);
+    // connectButton.setFillColor(sf::Color::White);
+
+    // // Texte du bouton
+    // connectButtonText.setFont(font);
+    // connectButtonText.setString("Start");
+    // connectButtonText.setCharacterSize(20);
+    // connectButtonText.setFillColor(sf::Color::Black);
+    // connectButtonText.setPosition(375.f, 555.f);
 }
 
 GameScreen::~GameScreen() {
-    std::cout << "GameScreen shutting down.\n";
+    std::cout << "Lobby shutting down.\n";
 }
 
-void GameScreen::setPlayerId(int id) {
-    playerId = id;
-    idLabel.setString("ID: " + std::to_string(playerId));
-}
 
 void GameScreen::handleEvent(sf::Event& event) {
     // Tu peux gérer les événements clavier, souris ici
+   
+    if (event.type == sf::Event::GainedFocus) {
+        windowHasFocus = true;
+        // std::cout << "Window gained focus\n";
+    } else if (event.type == sf::Event::LostFocus) {
+        windowHasFocus = false;
+        // std::cout << "Window lost focus\n";
+    }
 }
+
 
 void GameScreen::update() {
     // Mets à jour le jeu ici
+    
+    if (windowHasFocus) {
+        localPlayer.handleInput();
+    }
+    // auto now = std::chrono::steady_clock::now();
+    // if (now - lastSendTime >= std::chrono::milliseconds(50)) {
+    //     auto moves = localPlayer.getMoves();
+    //     if (!moves.empty()) {
+    //         auto packet = createMovesPacket(static_cast<uint8_t>(id),moves);
+    //         // client->sendReliable(packet);
+
+    //         localPlayer.clearMoves(); // vider les moves après envoi
+    //     }
+    //     lastSendTime = now;
+    // }
 }
 
 void GameScreen::render() {
-    // Dessine les éléments du jeu ici
-    window.draw(idLabel);
+    for(auto &player: remotePlayers){
+        player.render(window);
+    }
+    localPlayer.render(window);
 }
+
+void GameScreen::fillRemotedPlayer(int nbrePlayer) {
+    // std::cout << "Nombre de joueurs : " << nbrePlayer << " | Mon ID : " << id << std::endl;
+
+    remotePlayers.clear();  // Au cas où la fonction serait appelée plusieurs fois
+
+    for (int i = 1; i < nbrePlayer+1; ++i) {
+        if (i != id) {
+            Player player(i, sf::Vector2f(100.f, 100.f));
+            remotePlayers.push_back(player);
+        }
+    }
+
+   
+    // std::cout << "Joueurs distants ajoutes : ";
+    // for (const auto& p : remotePlayers) {
+    //     std::cout << p.id << " ";
+    // }
+    // std::cout << std::endl;
+}
+

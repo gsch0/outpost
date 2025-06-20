@@ -21,6 +21,18 @@ ConnectScreen::ConnectScreen(sf::RenderWindow& windowRef) : window(windowRef) {
     inputText.setCharacterSize(24);
     inputText.setFillColor(sf::Color::Black);
     inputText.setPosition(300.f, 40.f);
+
+    // connectButton.setSize(sf::Vector2f(200, 50));
+    // connectButton.setPosition(295.f, 100.f);
+    // connectButton.setFillColor(sf::Color::White);
+
+    // // Texte du bouton
+    // connectButtonText.setFont(font);
+    // connectButtonText.setString("Start");
+    // connectButtonText.setCharacterSize(20);
+    // connectButtonText.setFillColor(sf::Color::Black);
+    // connectButtonText.setPosition(310.f, 110.f);
+
 }
 
 void ConnectScreen::handleEvent(sf::Event& event) {
@@ -36,6 +48,7 @@ void ConnectScreen::handleEvent(sf::Event& event) {
         }
         inputText.setString(ip);
     }
+   
 }
 
 void ConnectScreen::update() {
@@ -46,4 +59,7 @@ void ConnectScreen::render() {
     window.draw(label);
     window.draw(inputBox);
     window.draw(inputText);
+    
+    // window.draw(connectButton);
+    // window.draw(connectButtonText);
 }

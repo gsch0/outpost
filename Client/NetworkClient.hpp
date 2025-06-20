@@ -6,6 +6,7 @@
 #include <mutex>
 #include <queue>
 #include <enet/enet.h>
+#include <optional>
 #include "../Network/PacketUtils.hpp"
 
 class NetworkClient {
@@ -13,11 +14,12 @@ public:
     NetworkClient();
     ~NetworkClient();
     std::function<void(int)> onIdReceived;
+    std::function<void(int)> onStartGameReceived;
     bool start(const std::string& ip);
     void stop();
 
     bool isConnected() const { return connected; }
-
+    void sendReliable(const std::vector<uint8_t>& data);
     void processIncomingMessages(std::function<void(const std::string&)> handler);
 
 private:

@@ -1,0 +1,125 @@
+#include "NetworkServer.hpp"
+#include <iostream>
+
+NetworkServer::NetworkServer() {
+    if (enet_initialize() != 0) {
+        std::cerr << "Failed to initialize ENet.\n";
+        std::exit(EXIT_FAILURE);
+    }
+    atexit(enet_deinitialize);
+}
+
+NetworkServer::~NetworkServer() {
+    stop();
+}
+
+bool NetworkServer::start(uint16_t port) {
+    ENetAddress address;
+    address.host = ENET_HOST_ANY;
+    address.port = port;
+
+    server = enet_host_create(&address, 32, 2, 0, 0);
+    if (!server) {
+        std::cerr << "Failed to create ENet server host.\n";
+        return false;
+    }
+
+    std::cout << "Server started on port " << port << ". Waiting for clients...\n";
+    return true;
+}
+
+void NetworkServer::pollEvents() {
+    ENetEvent event;
+    while (enet_host_service(server, &event, 1000) > 0) {
+        switch (event.type) {
+            case ENET_EVENT_TYPE_CONNECT:
+                handleConnect(event.peer);
+                break;
+            case ENET_EVENT_TYPE_RECEIVE:
+                handleReceive(event.peer, event.packet);
+                break;
+            case ENET_EVENT_TYPE_DISCONNECT:
+                handleDisconnect(event.peer);
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+void NetworkServer::broadcast(const std::vector<uint8_t>& data, enet_uint8 channel, enet_uint32 flags) {
+    ENetPacket* packet = enet_packet_create(data.data(), data.size(), flags);
+    
+    for (const auto& pair : connectedPlayers) {
+        enet_peer_send(pair.first, channel, enet_packet_create(data.data(), data.size(), flags));
+    }
+}
+
+void NetworkServer::stop() {
+    if (server) {
+        enet_host_destroy(server);
+        server = nullptr;
+    }
+}
+
+void NetworkServer::handleConnect(ENetPeer* peer) {
+    PlayerInfo info;
+    info.id = nextPlayerId++;
+    info.peer = peer;
+
+    connectedPlayers[peer] = info;
+
+    auto packetData = createIdPacket(info.id);
+    ENetPacket* packet = enet_packet_create(packetData.data(), packetData.size(), ENET_PACKET_FLAG_RELIABLE);
+    enet_peer_send(peer, 0, packet);
+
+    std::cout << "New player connected with ID " << info.id << "\n";
+}
+
+void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
+    const uint8_t* data = packet->data;
+    size_t size = packet->dataLength;
+
+    PacketType type = getPacketType(data, size);
+    switch (type) {
+        case PacketType::StartGame:{
+            std::cout << ">> StartGame recu du client ID " << connectedPlayers[peer].id << "\n";
+
+            auto packet = createStartGamePacket(connectedPlayers.size());  
+            broadcast(packet);
+            std::cout<<"GAME START"<<std::endl;
+            onGameStart();
+            break;
+        }
+        // case PacketType::Movement:{
+        //     auto decoded = decodeMovesPacket(data, size);
+        //     if (!decoded) {
+        //         std::cerr << "Erreur: paquet Movement mal formé\n";
+        //         break;
+        //     }
+
+        //     uint8_t playerId = decoded->first;
+        //     const std::vector<MoveType>& moves = decoded->second;
+
+        //     std::cout << ">> Movement reçu du joueur ID " << static_cast<int>(playerId) << " : ";
+
+        //     for (auto move : moves) {
+        //         std::cout << static_cast<int>(move) << " ";
+        //     }
+        //     std::cout << "\n";
+        //     break;
+        // }
+        default:{
+            std::cout << ">> Paquet inconnu reçu (type: " << static_cast<int>(type) << ")\n";
+            break;
+        }
+    }
+
+    enet_packet_destroy(packet);
+}
+
+void NetworkServer::handleDisconnect(ENetPeer* peer) {
+    std::cout << "Client disconnected (ID " << connectedPlayers[peer].id << ").\n";
+    connectedPlayers.erase(peer);
+    peer->data = nullptr;
+}

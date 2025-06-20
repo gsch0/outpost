@@ -4,24 +4,38 @@
 #include <thread>
 #include <atomic>
 #include "GameState.hpp"
+#include "NetworkClient.hpp"
+#include <vector>
+#include "Player.hpp"
+#include <string>
+#include <chrono>
+#include "Player.hpp"
+// struct PlayerInfo {
+//     Player player;
+// };
 
+class NetworkClient;
 class GameScreen {
 public:
-    GameScreen(sf::RenderWindow& window, std::atomic<bool>& networkRunning, GameState& state);
+    GameScreen(sf::RenderWindow& window, std::atomic<bool>& networkRunning, GameState& state, NetworkClient* clientPtr,int playerId);
     ~GameScreen();
 
     void handleEvent(sf::Event& event);
     void update();
     void render();
-    void setPlayerId(int id);
+    void fillRemotedPlayer(int nbrePlayer);
+    
 
 private:
     sf::RenderWindow& window;
     std::atomic<bool>& networkRunning;
     GameState& gameState;
-    int playerId;
-    sf::Text idLabel;
+    NetworkClient* client = nullptr;
+    int id;
+    std::vector<Player> remotePlayers;
+    Player localPlayer;
     sf::Font font;
-
-    // À compléter plus tard avec : joueur, carte, entités, HUD...
+    bool windowHasFocus = false;
+    std::chrono::steady_clock::time_point lastSendTime = std::chrono::steady_clock::now();
+    
 };

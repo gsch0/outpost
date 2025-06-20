@@ -2,23 +2,36 @@
 #include <atomic>
 #include <iostream>
 #include "ConnectScreen.hpp"
-#include "GameScreen.hpp"
+#include "LobbyScreen.hpp"
 #include "NetworkClient.hpp"
+#include "GameScreen.hpp"
+#include <vector>
+
 
 int main() {
     std::atomic<bool> networkRunning(false);
     GameState currentState = GameState::Connect;
 
-    sf::RenderWindow window(sf::VideoMode(600, 200), "Connexion Serveur ENet");
+    sf::RenderWindow window(sf::VideoMode(800, 600), "Connexion Serveur ENet");
     window.setFramerateLimit(60);
 
     ConnectScreen connectScreen(window);
+    LobbyScreen* lobbyScreen = nullptr;
     GameScreen* gameScreen = nullptr;
 
     NetworkClient networkClient;
+    
+    int nbPlayer =0;
     //CALLBACK
     networkClient.onIdReceived = [&](int id) {
-        gameScreen->setPlayerId(id);
+        
+        lobbyScreen->setPlayerId(id);
+    };
+    networkClient.onStartGameReceived = [&](int nbrePlayer) {
+        currentState = GameState::InGame;
+        std::cout<<"startgame"<<std::endl;
+        nbPlayer =nbrePlayer;
+        
     };
 
 
@@ -30,7 +43,10 @@ int main() {
 
             if (currentState == GameState::Connect) {
                 connectScreen.handleEvent(event);
-            } else if (currentState == GameState::InGame && gameScreen) {
+            } else if (currentState == GameState::Lobby && lobbyScreen) {
+                lobbyScreen->handleEvent(event);
+            }
+            else if (currentState == GameState::InGame && gameScreen) {
                 gameScreen->handleEvent(event);
             }
         }
@@ -39,7 +55,7 @@ int main() {
             std::string ip = connectScreen.getIp();
             if (networkClient.start(ip)) {
                 networkRunning = true;
-                currentState = GameState::InGame;
+                currentState = GameState::Lobby;
             } else {
                 std::cerr << "Impossible de démarrer la connexion réseau\n";
                 // Optionnel: retourner à Connect ou autre gestion d'erreur
@@ -54,10 +70,15 @@ int main() {
             });
         }
 
+        if (currentState == GameState::Lobby && lobbyScreen == nullptr) {
+            
+            lobbyScreen = new LobbyScreen(window, networkRunning, currentState,&networkClient);
+        }
         if (currentState == GameState::InGame && gameScreen == nullptr) {
-            window.setSize(sf::Vector2u(800, 600));
-            window.setTitle("In Game");
-            gameScreen = new GameScreen(window, networkRunning, currentState);
+            int id = lobbyScreen->getId();
+            delete lobbyScreen;
+            gameScreen = new GameScreen(window, networkRunning, currentState,&networkClient,id);
+            gameScreen->fillRemotedPlayer(nbPlayer);
         }
 
         window.clear();
@@ -65,7 +86,11 @@ int main() {
         if (currentState == GameState::Connect) {
             connectScreen.update();
             connectScreen.render();
-        } else if (currentState == GameState::InGame && gameScreen) {
+        } else if (currentState == GameState::Lobby && lobbyScreen) {
+            lobbyScreen->update();
+            lobbyScreen->render();
+        }
+        else if (currentState == GameState::InGame && gameScreen) {
             gameScreen->update();
             gameScreen->render();
         }
@@ -75,7 +100,7 @@ int main() {
     }
 
     networkClient.stop();
-    delete gameScreen;
+    delete lobbyScreen;
 
     return 0;
 }
