@@ -1,0 +1,41 @@
+#pragma once
+#include "../Network/MoveType.hpp"
+#include <SFML/Graphics.hpp>
+
+#include <unordered_map>
+#include <cstdint>
+#include <string>
+#include "ServerMap.hpp"
+#include "NetworkServer.hpp"
+enum class GamePhase {
+    Day,
+    Night
+};
+
+struct Player {
+    uint32_t id;
+    std::string name;
+    float x, y;
+};
+
+
+class Game {
+public:
+    Game(NetworkServer* server);
+    
+    void update(float deltaTime);
+    void addPlayer(uint32_t id, const std::string& name);
+    void removePlayer(uint32_t id);
+    GamePhase getPhase() const;
+    ServerMap& getMap() { return serverMap; }
+    const ServerMap& getMap() const { return serverMap; }
+   
+private:
+    void switchPhase();
+    ServerMap serverMap; // Représentation de la carte du serveur
+    GamePhase currentPhase;
+    float phaseTimer; // temps restant dans la phase actuelle
+    std::unordered_map<uint32_t, Player> players;
+    NetworkServer* server;
+    
+};

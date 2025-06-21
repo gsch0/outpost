@@ -120,6 +120,23 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         }
                         break;
                     }  
+                    case PacketType::Map:{
+                        std::cout << "Setting map data in Packet.\n";
+                        std::vector<std::vector<Tile>>  mapData = decodeMapPacket(data, size);
+                        if (!mapData.empty()) {
+                            onMapReceived(mapData);
+                        } else {
+                            std::cout << "Erreur décodage Map" << std::endl;
+                        }
+                        break;
+                    }  
+                    default: {
+                        std::string message(reinterpret_cast<const char*>(data), size);
+                        std::cout << "Message reçu: " << message << std::endl;
+                        std::lock_guard<std::mutex> lock(queueMutex);
+                        messageQueue.push(message);
+                        break;
+                    }
                     
                 }
 

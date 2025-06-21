@@ -10,6 +10,7 @@
 #include <string>
 #include <chrono>
 #include "Player.hpp"
+#include "ClientMap.hpp"
 // struct PlayerInfo {
 //     Player player;
 // };
@@ -24,8 +25,7 @@ public:
     void update();
     void render();
     void fillRemotedPlayer(int nbrePlayer);
-    
-
+    void loadMap(std::vector<std::vector<Tile>>& mapData) ;
 private:
     sf::RenderWindow& window;
     std::atomic<bool>& networkRunning;
@@ -37,5 +37,6 @@ private:
     sf::Font font;
     bool windowHasFocus = false;
     std::chrono::steady_clock::time_point lastSendTime = std::chrono::steady_clock::now();
-    
+    std::vector<std::vector<Tile>> map;
+    ClientMap clientMap;
 };

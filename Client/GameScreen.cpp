@@ -67,10 +67,12 @@ void GameScreen::update() {
 }
 
 void GameScreen::render() {
+    clientMap.render(window);
     for(auto &player: remotePlayers){
         player.render(window);
     }
     localPlayer.render(window);
+    
 }
 
 void GameScreen::fillRemotedPlayer(int nbrePlayer) {
@@ -80,7 +82,7 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
 
     for (int i = 1; i < nbrePlayer+1; ++i) {
         if (i != id) {
-            Player player(i, sf::Vector2f(100.f, 100.f));
+            Player player(i, sf::Vector2f(0.f, 0.f));
             remotePlayers.push_back(player);
         }
     }
@@ -93,3 +95,7 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
     // std::cout << std::endl;
 }
 
+void GameScreen::loadMap( std::vector<std::vector<Tile>>& mapData) {
+    std::cout << "Setting map data in GameScreen.\n";
+    clientMap.loadMap(mapData);
+}

@@ -73,3 +73,28 @@ std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const
 
     return std::make_pair(playerId, moves);
 }
+
+std::vector<uint8_t> createMapPacket(const std::vector<uint8_t>& mapData) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::Map));
+    packet.insert(packet.end(), mapData.begin(), mapData.end());
+    return packet;
+}
+
+std::vector<std::vector<Tile>> decodeMapPacket(const uint8_t* data, size_t size) {
+    if (size < 1 + 2) return {}; // 1 octet type + 2 octets taille
+    if (data[0] != static_cast<uint8_t>(PacketType::Map)) return {};
+
+    uint8_t width = data[1];
+    uint8_t height = data[2];
+    if (size < 1 + 2 + width * height) return {};
+
+    std::vector<std::vector<Tile>> map(height, std::vector<Tile>(width));
+    size_t idx = 3;
+    for (uint8_t y = 0; y < height; ++y) {
+        for (uint8_t x = 0; x < width; ++x) {
+            map[y][x].type = data[idx++]; // ou adapte selon la structure de Tile
+        }
+    }
+    return map;
+}

@@ -55,6 +55,11 @@ void NetworkServer::broadcast(const std::vector<uint8_t>& data, enet_uint8 chann
     }
 }
 
+void NetworkServer::sendMap(const std::vector<uint8_t>& mapData) {
+    auto packet = createMapPacket(mapData);
+    broadcast(packet);
+}
+
 void NetworkServer::stop() {
     if (server) {
         enet_host_destroy(server);

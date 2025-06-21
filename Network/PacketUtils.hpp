@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MoveType.hpp"
+#include "mapData.hpp"
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -14,6 +15,7 @@ enum class PacketType : uint8_t {
     Movement = 3,
     PlayerAction = 4,
     StartGame = 5,
+    Map =6,
     // ...
 };
 
@@ -28,3 +30,6 @@ std::optional<uint8_t> decodeStartGamePacket(const uint8_t* data, size_t size);
 
 std::vector<uint8_t> createMovesPacket(uint8_t playerId, const std::vector<MoveType>& moves);
 std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const uint8_t* data, size_t size);
+
+std::vector<uint8_t> createMapPacket(const std::vector<uint8_t>& mapData);
+std::vector<std::vector<Tile>> decodeMapPacket(const uint8_t* data, size_t size);

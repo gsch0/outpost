@@ -20,6 +20,7 @@ public:
     void broadcast(const std::vector<uint8_t>& data, enet_uint8 channel = 0, enet_uint32 flags = ENET_PACKET_FLAG_RELIABLE);
     std::function<void()> onGameStart;
     void stop();
+    void sendMap(const std::vector<uint8_t>& mapData);
 
 private:
     ENetHost* server = nullptr;

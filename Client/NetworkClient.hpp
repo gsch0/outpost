@@ -18,6 +18,10 @@ public:
     ~NetworkClient();
     std::function<void(int)> onIdReceived;
     std::function<void(int)> onStartGameReceived;
+    
+    std::optional<std::vector<std::vector<Tile>>> pendingMap;
+    std::function<void(std::vector<std::vector<Tile>>&)> onMapReceived;
+    
     bool start(const std::string& ip);
     void stop();
 
