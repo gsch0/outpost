@@ -3,7 +3,7 @@
 #include <iostream>
 #include <cstring>
 #include <enet/enet.h>
-
+#include <SFML/Graphics.hpp>
 #include <string>
 #include <thread>
 #include <atomic>
@@ -21,6 +21,7 @@ public:
     
     std::optional<std::vector<std::vector<Tile>>> pendingMap;
     std::function<void(std::vector<std::vector<Tile>>&)> onMapReceived;
+    std::function<void(int id,const sf::Vector2f position)> onPositionReceived;
     
     bool start(const std::string& ip);
     void stop();

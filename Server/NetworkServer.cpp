@@ -108,6 +108,17 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
                 for (MoveType move : moves) {
                     std::cout << static_cast<int>(move) << " ";
                 }
+                handleMovement(peer, moves, connectedPlayers);
+                auto pos = getPlayerPositionById((int)playerId,connectedPlayers);
+                if (pos.has_value()) {
+                    std::cout << "Position: x=" << pos->x << ", y=" << pos->y << std::endl;
+                    auto packet = createPositionPacket(playerId, pos.value());
+                    broadcast(packet);
+                } else {
+                    std::cout << "Player not found." << std::endl;
+                }
+                
+
                 std::cout << std::endl;
             } else {
                 std::cout << "Paquet de mouvements invalide ou corrompu !" << std::endl;

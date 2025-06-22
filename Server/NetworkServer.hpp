@@ -5,11 +5,15 @@
 #include "../Network/PacketUtils.hpp"
 #include <functional>
 #include "../Network/MoveType.hpp"
-struct PlayerInfo {
-    int id;
-    ENetPeer* peer;
-};
+#include <SFML/Graphics.hpp>
+#include "HandleMovement.hpp"
 
+// struct PlayerInfo {
+//     int id;
+//     ENetPeer* peer;
+//     sf::Vector2f position = sf::Vector2f(200.f,200.f); // Position du joueur
+// };
+#include "PlayerInfo.hpp"
 class NetworkServer {
 public:
     NetworkServer();

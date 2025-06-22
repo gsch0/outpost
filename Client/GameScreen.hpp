@@ -26,6 +26,8 @@ public:
     void render();
     void fillRemotedPlayer(int nbrePlayer);
     void loadMap(std::vector<std::vector<Tile>>& mapData) ;
+    void updatePlayerPosition(int id, const sf::Vector2f& position);
+    
 private:
     sf::RenderWindow& window;
     std::atomic<bool>& networkRunning;

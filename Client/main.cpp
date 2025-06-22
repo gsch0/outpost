@@ -40,6 +40,11 @@ int main() {
             networkClient.pendingMap = map; // en attente
         }
     };
+    networkClient.onPositionReceived = [&](int id, const sf::Vector2f position) {
+        if (gameScreen) {
+            gameScreen->updatePlayerPosition(id, position);
+        }
+    };
 
     while (window.isOpen()) {
         sf::Event event;

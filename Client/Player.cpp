@@ -30,6 +30,7 @@ Player::Player(int id, sf::Vector2f position) : id(id) {
     std::cout << "Player : " << id << " created" << std::endl;
 }
 
+
 void Player::update() {
     // logique ici si nécessaire
 }

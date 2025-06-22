@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <optional> 
 #include <cstring>
-
+#include <SFML/Graphics.hpp>
 enum class PacketType : uint8_t {
     Unknown =0,
     IdPacket = 1,
@@ -16,6 +16,7 @@ enum class PacketType : uint8_t {
     PlayerAction = 4,
     StartGame = 5,
     Map =6,
+    PlayerPosition =7,
     // ...
 };
 
@@ -33,3 +34,6 @@ std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const
 
 std::vector<uint8_t> createMapPacket(const std::vector<uint8_t>& mapData);
 std::vector<std::vector<Tile>> decodeMapPacket(const uint8_t* data, size_t size);
+
+std::vector<uint8_t> createPositionPacket(uint8_t playerId, const sf::Vector2f& position);
+std::optional<std::pair<uint8_t, sf::Vector2f>> decodePositionPacket(const uint8_t* data, size_t size);

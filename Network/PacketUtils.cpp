@@ -98,3 +98,26 @@ std::vector<std::vector<Tile>> decodeMapPacket(const uint8_t* data, size_t size)
     }
     return map;
 }
+
+std::vector<uint8_t> createPositionPacket(uint8_t playerId, const sf::Vector2f& position) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::PlayerPosition));
+    packet.push_back(playerId);
+    packet.resize(packet.size() + sizeof(float) * 2); // Ajoute de l'espace pour x et y
+    std::memcpy(&packet[2], &position.x, sizeof(float));
+    std::memcpy(&packet[2 + sizeof(float)], &position.y, sizeof(float));
+    return packet;
+}
+
+std::optional<std::pair<uint8_t, sf::Vector2f>> decodePositionPacket(const uint8_t* data, size_t size) {
+    if (size < 1 + 1 + sizeof(float) * 2) return std::nullopt; // Besoin de type + playerId + x + y
+
+    if (data[0] != static_cast<uint8_t>(PacketType::PlayerPosition)) return std::nullopt;
+
+    uint8_t playerId = data[1];
+    sf::Vector2f position;
+    std::memcpy(&position.x, &data[2], sizeof(float));
+    std::memcpy(&position.y, &data[2 + sizeof(float)], sizeof(float));
+
+    return std::make_pair(playerId, position);
+}

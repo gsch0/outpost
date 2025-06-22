@@ -20,6 +20,7 @@ public:
     void handleInput();
     std::vector<MoveType> getMoves() const;
     void clearMoves();
+    
 private:
     int id;
     std::vector<MoveType> moves;
