@@ -2,7 +2,7 @@
 #include <iostream>
 
 GameScreen::GameScreen(sf::RenderWindow& windowRef, std::atomic<bool>& running, GameState& stateRef,NetworkClient* clientPtr,int playerId)
-    : window(windowRef), networkRunning(running), gameState(stateRef),client(clientPtr),id(playerId),localPlayer(playerId, sf::Vector2f(100.f, 100.f))
+    : window(windowRef), networkRunning(running), gameState(stateRef),client(clientPtr),id(playerId),localPlayer(playerId, sf::Vector2f(300.f, 300.f))
 {
     if (!font.loadFromFile("Assets/arial.ttf")) {
         std::cerr << "Erreur : police non chargée.\n";
@@ -12,6 +12,8 @@ GameScreen::GameScreen(sf::RenderWindow& windowRef, std::atomic<bool>& running, 
     window.setTitle("Game "+std::to_string(id));
     
     std::cout << "Game initialized.\n";
+    cameraView.setSize(static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y));
+    cameraView.setCenter(localPlayer.getPosition());
     // idLabel.setFont(font);
     // idLabel.setString("ID");
     // idLabel.setCharacterSize(20);
@@ -52,7 +54,9 @@ void GameScreen::update() {
     
     if (windowHasFocus) {
         localPlayer.handleInput();
+        cameraView.setCenter(localPlayer.getPosition());
     }
+    
     auto now = std::chrono::steady_clock::now();
     if (now - lastSendTime >= std::chrono::milliseconds(20)) {
         auto moves = localPlayer.getMoves();
@@ -67,7 +71,9 @@ void GameScreen::update() {
 }
 
 void GameScreen::render() {
-    clientMap.render(window);
+    window.setView(cameraView);
+    
+    clientMap.render(window,cameraView.getViewport());
     for(auto &player: remotePlayers){
         player.render(window);
     }
@@ -90,7 +96,7 @@ void GameScreen::updatePlayerPosition(int id, const sf::Vector2f& position) {
     }
     
     // Si le joueur n'est pas trouvé, on peut choisir de l'ajouter ou de gérer l'erreur
-    std::cout << "Player with ID " << id << " not found in remote players.\n";
+    // std::cout << "Player with ID " << id << " not found in remote players.\n";
 }
 
 void GameScreen::fillRemotedPlayer(int nbrePlayer) {
@@ -100,7 +106,7 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
 
     for (int i = 1; i < nbrePlayer+1; ++i) {
         if (i != id) {
-            Player player(i, sf::Vector2f(0.f, 0.f));
+            Player player(i, sf::Vector2f(300.f, 300.f));
             remotePlayers.push_back(player);
         }
     }

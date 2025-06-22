@@ -32,13 +32,18 @@ sf::Vector2f ClientMap::cartesianToIsometric(int x, int y, int tileWidth, int ti
 }
 
 
-void ClientMap::render(sf::RenderWindow& windowRef) {
+void ClientMap::render(sf::RenderWindow& windowRef,sf::FloatRect cameraView) {
     int width = map[0].size();
     int height = map.size();
     const float scale = 3.f;
 
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
+            sf::Vector2f pos = cartesianToIsometric(x, y, TILE_WIDTH * scale, TILE_HEIGHT * scale);
+
+            // if (!cameraView.intersects(sf::FloatRect(pos.x, pos.y, TILE_WIDTH * scale, TILE_HEIGHT * scale)))
+            //     continue;
+
             Tile& tile = map[y][x];
             sf::Sprite sprite;
             sprite.setTexture(tileset);
@@ -56,66 +61,13 @@ void ClientMap::render(sf::RenderWindow& windowRef) {
                     sprite.setTextureRect(sf::IntRect(0, 0, TILE_WIDTH, TILE_HEIGHT));
             }
 
-            sf::Vector2f pos = cartesianToIsometric(x, y,TILE_WIDTH*scale,TILE_HEIGHT*scale);
+           
             sprite.setOrigin(TILE_WIDTH / 2.f, TILE_HEIGHT);
             sprite.setScale(scale, scale);
-            sprite.setPosition(pos.x + 400.f, pos.y + 200.f);
+            sprite.setPosition(pos.x , pos.y );
             
             windowRef.draw(sprite);
         }
     }
-    // const float scale = 2.f;
-
-    // int width = map[0].size();
-    // int height = map.size();
-
-    // sf::Vector2u windowSize = windowRef.getSize();
-
-    // // Calcul du centre de la fenêtre
-    // float windowCenterX = windowSize.x / 2.f;
-    // float windowCenterY = windowSize.y / 2.f;
-
-    // // Décalage pour que le haut et le bas de la carte soient alignés
-    // float mapTopY = cartesianToIsometric(0, 0, TILE_WIDTH, TILE_HEIGHT).y * scale;
-    // float mapBottomY = cartesianToIsometric(width - 1, height - 1, TILE_WIDTH, TILE_HEIGHT).y * scale;
-    // float mapCenterY = (mapTopY + mapBottomY) / 2.f;
-
-    // float mapLeftX = cartesianToIsometric(0, height - 1, TILE_WIDTH, TILE_HEIGHT).x * scale;
-    // float mapRightX = cartesianToIsometric(width - 1, 0, TILE_WIDTH, TILE_HEIGHT).x * scale;
-    // float mapCenterX = (mapLeftX + mapRightX) / 2.f;
-
-    // for (int y = 0; y < height; ++y) {
-    //     for (int x = 0; x < width; ++x) {
-    //         Tile& tile = map[y][x];
-
-    //         sf::Vector2f isoPos = cartesianToIsometric(x, y, TILE_WIDTH, TILE_HEIGHT);
-
-    //         sf::Sprite sprite;
-    //         sprite.setTexture(tileset);
-    //         switch (tile.type) {
-    //             case static_cast<uint8_t>(TileType::Grass):
-    //                 sprite.setTextureRect(sf::IntRect(1 * TILE_WIDTH, 2 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
-    //                 break;
-    //             case static_cast<uint8_t>(TileType::Mountain):
-    //                 sprite.setTextureRect(sf::IntRect(9 * TILE_WIDTH, 5 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
-    //                 break;
-    //             case static_cast<uint8_t>(TileType::Water):
-    //                 sprite.setTextureRect(sf::IntRect(0 * TILE_WIDTH, 10 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
-    //                 break;
-    //             default:
-    //                 sprite.setTextureRect(sf::IntRect(0, 0, TILE_WIDTH, TILE_HEIGHT));
-    //         }
-
-    //         sprite.setOrigin(TILE_WIDTH / 2.f, TILE_HEIGHT);
-    //         sprite.setScale(scale, scale);
-
-    //         // Nouveau centrage parfait
-    //         float drawX = isoPos.x * scale + windowCenterX - mapCenterX;
-    //         float drawY = isoPos.y * scale + windowCenterY - mapCenterY;
-
-    //         sprite.setPosition(drawX, drawY);
-
-    //         windowRef.draw(sprite);
-    //     }
-    // }
+   
 }

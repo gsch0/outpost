@@ -93,7 +93,18 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
             auto packet = createStartGamePacket(connectedPlayers.size());  
             broadcast(packet);
             std::cout<<"GAME START"<<std::endl;
+            std::cout << "Nombre de joueurs connectés : " << nextPlayerId << "\n";
+            for(int i = 1; i < nextPlayerId-1; ++i) {
+                auto pos = getPlayerPositionById(i, connectedPlayers);
+                if (pos.has_value()) {
+                    std::cout << "Position du joueur " << i << ": x=" << pos->x << ", y=" << pos->y << std::endl;
+                    auto positionPacket = createPositionPacket(static_cast<uint8_t>(i), pos.value());
+                    broadcast(positionPacket);
+                }
+            }
             onGameStart();
+            
+            
             break;
         }
         case PacketType::Movement:{

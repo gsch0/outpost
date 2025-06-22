@@ -41,4 +41,5 @@ private:
     std::chrono::steady_clock::time_point lastSendTime = std::chrono::steady_clock::now();
     std::vector<std::vector<Tile>> map;
     ClientMap clientMap;
+    sf::View cameraView;
 };

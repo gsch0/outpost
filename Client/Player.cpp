@@ -12,7 +12,7 @@ Player::Player(int id, sf::Vector2f position) : id(id) {
         shape.setPosition(position);  // joueur principal
     } else {
         shape.setFillColor(sf::Color::Red);
-        shape.setPosition(position + sf::Vector2f(30.f, 0.f));  // décalage horizontal
+        shape.setPosition(position);  // décalage horizontal
     }
 
     
