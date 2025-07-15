@@ -32,7 +32,7 @@ sf::Vector2f ClientMap::cartesianToIsometric(int x, int y, int tileWidth, int ti
 }
 
 
-void ClientMap::render(sf::RenderWindow& windowRef,sf::FloatRect cameraView) {
+void ClientMap::render(sf::RenderWindow& windowRef,sf::View cameraView) {
     int width = map[0].size();
     int height = map.size();
     const float scale = 3.f;
@@ -40,22 +40,33 @@ void ClientMap::render(sf::RenderWindow& windowRef,sf::FloatRect cameraView) {
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
             sf::Vector2f pos = cartesianToIsometric(x, y, TILE_WIDTH * scale, TILE_HEIGHT * scale);
+            float padding = 100.f;
 
-            // if (!cameraView.intersects(sf::FloatRect(pos.x, pos.y, TILE_WIDTH * scale, TILE_HEIGHT * scale)))
-            //     continue;
+            sf::FloatRect visibleArea(
+                cameraView.getCenter().x - cameraView.getSize().x / 2 - padding,
+                cameraView.getCenter().y - cameraView.getSize().y / 2 - padding,
+                cameraView.getSize().x + 2 * padding,
+                cameraView.getSize().y + 2 * padding
+            );
 
+            if (!visibleArea.intersects(sf::FloatRect(pos.x, pos.y, TILE_WIDTH * scale, TILE_HEIGHT * scale)))
+                continue;
+            
             Tile& tile = map[y][x];
             sf::Sprite sprite;
             sprite.setTexture(tileset);
             switch (tile.type) {
                 case static_cast<uint8_t>(TileType::Grass):
-                    sprite.setTextureRect(sf::IntRect(8 * TILE_WIDTH, 0 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
+                    sprite.setTextureRect(sf::IntRect(5 * TILE_WIDTH, 2 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
                     break;
                 case static_cast<uint8_t>(TileType::Mountain):
                     sprite.setTextureRect(sf::IntRect(9 * TILE_WIDTH, 5 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
                     break;
                 case static_cast<uint8_t>(TileType::Water):
                     sprite.setTextureRect(sf::IntRect(0 * TILE_WIDTH, 10 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
+                    break;
+                case static_cast<uint8_t>(TileType::Tree):
+                    sprite.setTextureRect(sf::IntRect(6 * TILE_WIDTH, 4 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
                     break;
                 default:
                     sprite.setTextureRect(sf::IntRect(0, 0, TILE_WIDTH, TILE_HEIGHT));

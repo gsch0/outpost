@@ -73,7 +73,7 @@ void GameScreen::update() {
 void GameScreen::render() {
     window.setView(cameraView);
     
-    clientMap.render(window,cameraView.getViewport());
+    clientMap.render(window,cameraView);
     for(auto &player: remotePlayers){
         player.render(window);
     }

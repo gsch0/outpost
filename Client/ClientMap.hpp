@@ -10,7 +10,7 @@ public:
     ClientMap();
     void showMap();
     void loadMap(std::vector<std::vector<Tile>>& mapData);
-    void render(sf::RenderWindow& windowRef,sf::FloatRect cameraView);
+    void render(sf::RenderWindow& windowRef,sf::View cameraView);
     sf::Vector2f cartesianToIsometric(int x, int y, int tileWidth, int tileHeight);
 
 private:
