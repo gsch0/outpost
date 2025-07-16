@@ -122,7 +122,10 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                     }  
                     case PacketType::Map:{
                         std::cout << "Setting map data in Packet.\n";
-                        std::vector<std::vector<Tile>>  mapData = decodeMapPacket(data, size);
+                        std::vector<uint8_t> buffer(data, data + size);
+
+                        
+                        std::vector<std::vector<Cell>>  mapData = decodeMapPacket(buffer);
                         if (!mapData.empty()) {
                             onMapReceived(mapData);
                         } else {
@@ -132,7 +135,7 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                     }  
                     case PacketType::PlayerPosition:{
                         // std::cout << "Player Position data in Packet.\n";
-                        std::vector<std::vector<Tile>>  mapData = decodeMapPacket(data, size);
+                        
                         std::optional<std::pair<uint8_t, sf::Vector2f>> position = decodePositionPacket(data, size);
                         
                         if (position.has_value()) {

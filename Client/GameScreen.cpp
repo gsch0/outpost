@@ -119,7 +119,7 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
     // std::cout << std::endl;
 }
 
-void GameScreen::loadMap( std::vector<std::vector<Tile>>& mapData) {
+void GameScreen::loadMap( std::vector<std::vector<Cell>>& mapData) {
     std::cout << "Setting map data in GameScreen.\n";
     clientMap.loadMap(mapData);
 }

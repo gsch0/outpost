@@ -25,7 +25,7 @@ public:
     void update();
     void render();
     void fillRemotedPlayer(int nbrePlayer);
-    void loadMap(std::vector<std::vector<Tile>>& mapData) ;
+    void loadMap(std::vector<std::vector<Cell>>& mapData) ;
     void updatePlayerPosition(int id, const sf::Vector2f& position);
     
 private:

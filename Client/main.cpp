@@ -33,10 +33,13 @@ int main() {
         nbPlayer =nbrePlayer;
         
     };
-    networkClient.onMapReceived = [&](std::vector<std::vector<Tile>>& map) {
+    networkClient.onMapReceived = [&](std::vector<std::vector<Cell>>& map) {
         if (gameScreen) {
+            std::cout << "Load map...\n";
             gameScreen->loadMap(map);
+            
         } else {
+            std::cout << "Pending map...\n";
             networkClient.pendingMap = map; // en attente
         }
     };
@@ -88,9 +91,11 @@ int main() {
         if (currentState == GameState::InGame && gameScreen == nullptr) {
             int id = lobbyScreen->getId();
             delete lobbyScreen;
-            gameScreen = new GameScreen(window, networkRunning, currentState,&networkClient,id);
-            gameScreen->loadMap(networkClient.pendingMap.value());
-            networkClient.pendingMap.reset();
+            gameScreen = new GameScreen(window, networkRunning, currentState, &networkClient, id);
+            if (networkClient.pendingMap) {
+                gameScreen->loadMap(networkClient.pendingMap.value());
+                networkClient.pendingMap.reset();
+            }
             gameScreen->fillRemotedPlayer(nbPlayer);
         }
 

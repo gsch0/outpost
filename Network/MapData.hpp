@@ -10,8 +10,10 @@ enum class TileType : uint8_t {
     Road = 5
 };
 
-struct Tile{
-    uint8_t type; 
+struct Tile {
+    uint8_t type;
     bool isWalkable;
+
     Tile() : type(0), isWalkable(true) {}
+    Tile(TileType t, bool walkable) : type(static_cast<uint8_t>(t)), isWalkable(walkable) {}
 };

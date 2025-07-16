@@ -1,5 +1,6 @@
 #pragma once
 #include "../Network/PacketUtils.hpp"
+#include "../Network/Cell.hpp"
 #include <iostream>
 #include <cstring>
 #include <enet/enet.h>
@@ -19,8 +20,8 @@ public:
     std::function<void(int)> onIdReceived;
     std::function<void(int)> onStartGameReceived;
     
-    std::optional<std::vector<std::vector<Tile>>> pendingMap;
-    std::function<void(std::vector<std::vector<Tile>>&)> onMapReceived;
+    std::optional<std::vector<std::vector<Cell>>> pendingMap;
+    std::function<void(std::vector<std::vector<Cell>>&)> onMapReceived;
     std::function<void(int id,const sf::Vector2f position)> onPositionReceived;
     
     bool start(const std::string& ip);

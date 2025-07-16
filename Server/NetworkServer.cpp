@@ -55,10 +55,11 @@ void NetworkServer::broadcast(const std::vector<uint8_t>& data, enet_uint8 chann
     }
 }
 
-void NetworkServer::sendMap(const std::vector<uint8_t>& mapData) {
-    auto packet = createMapPacket(mapData);
+void NetworkServer::sendMap(const std::vector<uint8_t>& serializedMapData) {
+    auto packet = createMapDataPacket(serializedMapData);
     broadcast(packet);
 }
+
 
 void NetworkServer::stop() {
     if (server) {
@@ -97,7 +98,7 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
             for(int i = 1; i < nextPlayerId-1; ++i) {
                 auto pos = getPlayerPositionById(i, connectedPlayers);
                 if (pos.has_value()) {
-                    std::cout << "Position du joueur " << i << ": x=" << pos->x << ", y=" << pos->y << std::endl;
+                    // std::cout << "Position du joueur " << i << ": x=" << pos->x << ", y=" << pos->y << std::endl;
                     auto positionPacket = createPositionPacket(static_cast<uint8_t>(i), pos.value());
                     broadcast(positionPacket);
                 }
@@ -115,14 +116,14 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
                 const std::vector<MoveType>& moves = result->second;
 
                 // Traitement des mouvements reçus
-                std::cout << "Mouvements du joueur " << (int)playerId << " : ";
-                for (MoveType move : moves) {
-                    std::cout << static_cast<int>(move) << " ";
-                }
+                // std::cout << "Mouvements du joueur " << (int)playerId << " : ";
+                // for (MoveType move : moves) {
+                //     std::cout << static_cast<int>(move) << " ";
+                // }
                 handleMovement(peer, moves, connectedPlayers);
                 auto pos = getPlayerPositionById((int)playerId,connectedPlayers);
                 if (pos.has_value()) {
-                    std::cout << "Position: x=" << pos->x << ", y=" << pos->y << std::endl;
+                    // std::cout << "Position: x=" << pos->x << ", y=" << pos->y << std::endl;
                     auto packet = createPositionPacket(playerId, pos.value());
                     broadcast(packet);
                 } else {
@@ -130,7 +131,7 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
                 }
                 
 
-                std::cout << std::endl;
+                // std::cout << std::endl;
             } else {
                 std::cout << "Paquet de mouvements invalide ou corrompu !" << std::endl;
             }

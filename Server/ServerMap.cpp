@@ -14,70 +14,74 @@ void ServerMap::placeCluster(int x, int y, int width, int height, TileType type)
     tile.type = static_cast<uint8_t>(type);
     tile.isWalkable = false;
 
-    // Vérifie si (x, y) est dans la map
-    if (x >= 0 && x < width && y >= 0 && y < height) {
-        map[y][x] = tile;
-    }
+    // Position centrale
+    placeTile(x, y, tile);
+    std::cout << "Placing cluster at (" << x << ", " << y << ") with type " << static_cast<int>(type) << "\n";
 
-    // Haut
-    if (y > 0 && rand() % 3 == 1) {
-        map[y - 1][x] = tile;
-    }
-
-    // Bas
-    if (y < height - 1 && rand() % 3 == 1) {
-        map[y + 1][x] = tile;
-    }
-
-    // Gauche
-    if (x > 0 && rand() % 3 == 1) {
-        map[y][x - 1] = tile;
-    }
-
-    // Droite
-    if (x < width - 1 && rand() % 3 == 1) {
-        map[y][x + 1] = tile;
-    }
-
-    // Haut-gauche
-    if (x > 0 && y > 0 && rand() % 3 == 1) {
-        map[y - 1][x - 1] = tile;
-    }
-
-    // Haut-droite
-    if (x < width - 1 && y > 0 && rand() % 3 == 1) {
-        map[y - 1][x + 1] = tile;
-    }
-
-    // Bas-gauche
-    if (x > 0 && y < height - 1 && rand() % 3 == 1) {
-        map[y + 1][x - 1] = tile;
-    }
-
-    // Bas-droite
-    if (x < width - 1 && y < height - 1 && rand() % 3 == 1) {
-        map[y + 1][x + 1] = tile;
-    }
+    // Fonction utilitaire locale pour vérifier si la tuile en (x,y) est du type Grass
+    auto isGrass = [&](int cx, int cy) -> bool {
+        if (cy < 0 || cy >= map.size() || cx < 0 || cx >= map[cy].size())
+            return false;
+        const Tile* top = map[cy][cx].getTopTile();
+        return top && top->type == static_cast<uint8_t>(TileType::Grass);
+    };
+    
+    // Directions autour
+    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x, y - 1))
+        placeTile(x, y - 1, tile);
+    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x, y + 1))
+        placeTile(x, y + 1, tile);
+    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x - 1, y))
+        placeTile(x - 1, y, tile);
+    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x + 1, y))
+        placeTile(x + 1, y, tile);
+    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x - 1, y - 1))
+        placeTile(x - 1, y - 1, tile);
+    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x + 1, y - 1))
+        placeTile(x + 1, y - 1, tile);
+    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x - 1, y + 1))
+        placeTile(x - 1, y + 1, tile);
+    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x + 1, y + 1))
+        placeTile(x + 1, y + 1, tile);
 }
 
 
 
-void ServerMap::createMap(){
-    int width = 30;
-    int height = 30;
-
-    map = std::vector<std::vector<Tile>>(height, std::vector<Tile>(width));
+void ServerMap::printMap(const std::vector<std::vector<Cell>>& map) {
     for (int j = 0; j < height; ++j) {
         for (int i = 0; i < width; ++i) {
-        
-            int r = rand()%20;
-            std::cout << "Random number: " << r << std::endl;
+            const Cell& cell = map[j][i];
+            for (const Tile& tile : cell.tiles) {
+                std::cout << static_cast<int>(tile.type) << " ";
+            }
+            std::cout << " | "; // Séparateur entre les cellules
+        }
+        std::cout << '\n';
+    }
+}
+
+void ServerMap::createMap(){
+    
+
+    map = std::vector<std::vector<Cell>>(height, std::vector<Cell>(width));
+    for (int j = 0; j < height; ++j) {
+        for (int i = 0; i < width; ++i) {
+            placeTile(i, j, Tile(TileType::Grass, true));
+        }
+    }
+
+    for (int j = 0; j < height; ++j) {
+        for (int i = 0; i < width; ++i) {
+            
+            int r = rand()% CLUSTER_LUCK ;
+            // std::cout << "Random number: " << r << std::endl;
             
             switch (r)
             {
             case 1:
                 
                 placeCluster(i, j, 10, 10, TileType::Mountain);
+
                 break;
             case 2:
                 placeCluster(i, j, 10, 10, TileType::Tree);
@@ -88,31 +92,60 @@ void ServerMap::createMap(){
 
         }
     }
-    
+    // printMap(map);
 }
 
-void ServerMap::showMap(){
-    
-    for(const auto& row : map) {
-        for(const auto& tile : row) {
-            std::cout << static_cast<int>(tile.type) << " ";
+void ServerMap::placeTile(int x, int y, const Tile& tile) {
+    if (x >= 0 && x < width && y >= 0 && y < height) {
+        Cell& cell = map[y][x];
+        const Tile* top = cell.getTopTile();
+        // Empêche d'empiler un arbre sur une montagne ou une montagne sur un arbre
+        if (tile.type == static_cast<uint8_t>(TileType::Tree) && top && top->type == static_cast<uint8_t>(TileType::Mountain))
+            return;
+        if (tile.type == static_cast<uint8_t>(TileType::Mountain) && top && top->type == static_cast<uint8_t>(TileType::Tree))
+            return;
+        // Tu peux ajouter d'autres règles ici si besoin
+        cell.addTile(tile);
+    }
+}
+const Cell& ServerMap::getCell(int x, int y) const {
+    return map[y][x];
+}
+
+void ServerMap::showMap() {
+    for (const auto& row : map) {
+        for (const auto& cell : row) {
+            const Tile* topTile = cell.getTopTile();
+            if (topTile) {
+                std::cout << static_cast<int>(topTile->type) << " ";
+            } else {
+                std::cout << "- ";  // Pas de tile dans la cellule
+            }
         }
         std::cout << "\n";
     }
 }
 
-const std::vector<std::vector<Tile>>& ServerMap::getMap() const {
+
+const std::vector<std::vector<Cell>>& ServerMap::getMap() const {
     return map;
 }
 
 std::vector<uint8_t> ServerMap::serialize() const {
     std::vector<uint8_t> data;
-    // Exemple simple : 10x10, chaque case = 1 octet (type)
-    data.push_back(30); // largeur
-    data.push_back(30); // hauteur
+    uint8_t height = static_cast<uint8_t>(map.size());
+    uint8_t width = height > 0 ? static_cast<uint8_t>(map[0].size()) : 0;
+
+    data.push_back(width);
+    data.push_back(height);
+
     for (const auto& row : map) {
-        for (const auto& tile : row) {
-            data.push_back(tile.type); // ou static_cast<uint8_t>(tile.type) si enum
+        for (const auto& cell : row) {
+            uint8_t numTiles = static_cast<uint8_t>(cell.tiles.size());
+            data.push_back(numTiles);
+            for (const Tile& tile : cell.tiles) {
+                data.push_back(tile.type);
+            }
         }
     }
     return data;

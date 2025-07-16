@@ -7,6 +7,7 @@ Game::Game(NetworkServer* server)
     
     
     server->sendMap(serverMap.serialize());
+
 }
 
 

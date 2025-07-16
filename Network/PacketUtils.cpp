@@ -73,31 +73,88 @@ std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const
 
     return std::make_pair(playerId, moves);
 }
+void printMapDataPacket(const std::vector<uint8_t>& packet) {
+    std::cout << "Map Packet (" << packet.size() << " bytes): ";
 
-std::vector<uint8_t> createMapPacket(const std::vector<uint8_t>& mapData) {
+    size_t i = 0;
+    size_t size = packet.size();
+    size_t nbtuiles = packet[3];
+    // Affichage brut avec chaque nbTuiles en rouge
+    while (i < size) {
+        // On affiche normalement les 3 premiers octets (type, width, height)
+        if (i < 3) {
+            std::cout << static_cast<int>(packet[i]) << " ";
+            ++i;
+            continue;
+        }
+        if(i<4){
+            std::cout << "\033[31m" << static_cast<int>(packet[i]) << "\033[0m ";
+            ++i;
+            continue;
+        }
+        if (nbtuiles==0){
+            std::cout << "\033[31m" << static_cast<int>(packet[i]) << "\033[0m ";
+            nbtuiles =packet[i];
+        }
+        else
+        {
+            std::cout << static_cast<int>(packet[i]) << " ";
+            nbtuiles--;
+        }
+        
+        i++;
+        
+    }
+
+    std::cout << "\n";
+}
+
+
+std::vector<uint8_t> createMapDataPacket(const std::vector<uint8_t>& serializedMap) {
     std::vector<uint8_t> packet;
-    packet.push_back(static_cast<uint8_t>(PacketType::Map));
-    packet.insert(packet.end(), mapData.begin(), mapData.end());
+    packet.push_back(static_cast<uint8_t>(PacketType::Map)); // Identifiant du paquet
+    packet.insert(packet.end(), serializedMap.begin(), serializedMap.end());
+     // Affiche les données du paquet pour le débogage
+    printMapDataPacket(packet);
     return packet;
 }
 
-std::vector<std::vector<Tile>> decodeMapPacket(const uint8_t* data, size_t size) {
-    if (size < 1 + 2) return {}; // 1 octet type + 2 octets taille
-    if (data[0] != static_cast<uint8_t>(PacketType::Map)) return {};
+
+bool isWalkableFromType(uint8_t type) {
+    return (type != static_cast<uint8_t>(TileType::Mountain) && type != static_cast<uint8_t>(TileType::Water));
+}
+
+std::vector<std::vector<Cell>> decodeMapPacket(const std::vector<uint8_t>& data) {
+    
+    if (data.size() < 2) return {};
 
     uint8_t width = data[1];
     uint8_t height = data[2];
-    if (size < 1 + 2 + width * height) return {};
 
-    std::vector<std::vector<Tile>> map(height, std::vector<Tile>(width));
-    size_t idx = 3;
+    std::vector<std::vector<Cell>> map(height, std::vector<Cell>(width));
+
+    size_t index = 3;
     for (uint8_t y = 0; y < height; ++y) {
         for (uint8_t x = 0; x < width; ++x) {
-            map[y][x].type = data[idx++]; // ou adapte selon la structure de Tile
+            if (index >= data.size()) return {}; // sécurité
+            uint8_t numTiles = data[index++];
+
+            Cell cell;
+            for (uint8_t i = 0; i < numTiles; ++i) {
+                if (index >= data.size()) return {}; // sécurité
+                Tile tile;
+                tile.type = data[index++];
+                cell.tiles.push_back(tile);
+            }
+
+            map[y][x] = cell;
         }
     }
+
     return map;
 }
+
+
 
 std::vector<uint8_t> createPositionPacket(uint8_t playerId, const sf::Vector2f& position) {
     std::vector<uint8_t> packet;
