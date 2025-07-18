@@ -80,7 +80,7 @@ void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
                     case static_cast<uint8_t>(TileType::Grass):
                         sprite.setTextureRect(sf::IntRect( 6* TILE_WIDTH, 2 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
                         break;
-                    case static_cast<uint8_t>(TileType::Mountain):
+                    case static_cast<uint8_t>(TileType::Rock):
                         sprite.setTextureRect(sf::IntRect(9 * TILE_WIDTH, 5 * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT));
                         break;
                     case static_cast<uint8_t>(TileType::Water):

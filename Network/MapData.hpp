@@ -4,7 +4,7 @@
 enum class TileType : uint8_t {
     Grass = 0,
     Water = 1,
-    Mountain = 2,
+    Rock = 2,
     Tree = 3,
     Desert = 4,
     Road = 5

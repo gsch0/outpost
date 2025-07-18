@@ -80,7 +80,7 @@ void ServerMap::createMap(){
             {
             case 1:
                 
-                placeCluster(i, j, 10, 10, TileType::Mountain);
+                placeCluster(i, j, 10, 10, TileType::Rock);
 
                 break;
             case 2:
@@ -100,9 +100,9 @@ void ServerMap::placeTile(int x, int y, const Tile& tile) {
         Cell& cell = map[y][x];
         const Tile* top = cell.getTopTile();
         // Empêche d'empiler un arbre sur une montagne ou une montagne sur un arbre
-        if (tile.type == static_cast<uint8_t>(TileType::Tree) && top && top->type == static_cast<uint8_t>(TileType::Mountain))
+        if (tile.type == static_cast<uint8_t>(TileType::Tree) && top && top->type == static_cast<uint8_t>(TileType::Rock))
             return;
-        if (tile.type == static_cast<uint8_t>(TileType::Mountain) && top && top->type == static_cast<uint8_t>(TileType::Tree))
+        if (tile.type == static_cast<uint8_t>(TileType::Rock) && top && top->type == static_cast<uint8_t>(TileType::Tree))
             return;
         // Tu peux ajouter d'autres règles ici si besoin
         cell.addTile(tile);

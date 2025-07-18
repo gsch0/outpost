@@ -29,6 +29,22 @@ void handleMovement(ENetPeer* peer, const std::vector<MoveType>& moves, std::map
             case MoveType::Right:
                 playerPosition->x += 5.f; // Déplacer vers la droite
                 break;
+            case MoveType::UpRight:
+                playerPosition->y -= 5.f;
+                playerPosition->x += 5.f; // Déplacer vers le haut
+                break;
+            case MoveType::DownRight:
+                playerPosition->y += 5.f;
+                playerPosition->x += 5.f; // Déplacer vers le bas
+                break;
+            case MoveType::UpLeft:
+                playerPosition->y -= 5.f;
+                playerPosition->x -= 5.f; // Déplacer vers le haut
+                break;
+            case MoveType::DownLeft:
+                playerPosition->y += 5.f;
+                playerPosition->x -= 5.f; // Déplacer vers le bas
+                break;
             default:
                 std::cerr << "Unknown move type: " << static_cast<int>(move) << "\n";
         }

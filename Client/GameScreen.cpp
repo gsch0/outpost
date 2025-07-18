@@ -56,6 +56,11 @@ void GameScreen::update() {
         localPlayer.handleInput();
         cameraView.setCenter(localPlayer.getPosition());
     }
+
+    localPlayer.update();
+    for (auto& player : remotePlayers) {
+        player.update();
+    }
     
     auto now = std::chrono::steady_clock::now();
     if (now - lastSendTime >= std::chrono::milliseconds(20)) {
@@ -84,12 +89,12 @@ void GameScreen::render() {
 void GameScreen::updatePlayerPosition(int id, const sf::Vector2f& position) {
     // Met à jour la position du joueur distant
     if (id == this->id) {
-        localPlayer.setPosition(position);
+        localPlayer.setPosition(position,0);
         return; // On met à jour la position du joueur local
     }else{
         for (auto& player : remotePlayers) {
             if (player.getId() == id) {
-                player.setPosition(position);
+                player.setPosition(position,1);
                 return; // On a trouvé le joueur, on peut sortir de la boucle
             }
         }

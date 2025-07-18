@@ -14,7 +14,7 @@ public:
     void render(sf::RenderWindow& window); // affichage du joueur
 
     int getId() const;
-    void setPosition(sf::Vector2f pos);
+    void setPosition(sf::Vector2f pos,uint8_t localPlayer);
     sf::Vector2f getPosition() const;
     void move(sf::Vector2f delta);
     void handleInput();
@@ -22,9 +22,14 @@ public:
     void clearMoves();
     
 private:
+    
+
     int id;
     std::vector<MoveType> moves;
-    sf::CircleShape shape;
-    float speed = 5.f;
+    static sf::Texture playerTexture;
+    sf::Sprite playerSprite;
+    float speed = 3.f;
+
+    
     
 };
