@@ -3,7 +3,7 @@
 #include <vector>
 #include <iostream>
 #include "../Network/Cell.hpp"
-
+#include <random>
 #define CLUSTER_LUCK 35
 #define CLUSTER_PROPAGATE_LUCK 10
 
@@ -24,6 +24,9 @@ class ServerMap{
         std::vector<std::vector<Cell>> map; // Représentation de la carte
         int width = 30;
         int height = 30;
+        std::mt19937 gen;
+        std::uniform_int_distribution<> distribCluster;
+        std::uniform_int_distribution<> distribPropagate;
         
         
 

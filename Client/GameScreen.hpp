@@ -11,6 +11,7 @@
 #include <chrono>
 #include "Player.hpp"
 #include "ClientMap.hpp"
+#include <optional>
 // struct PlayerInfo {
 //     Player player;
 // };
@@ -27,7 +28,7 @@ public:
     void fillRemotedPlayer(int nbrePlayer);
     void loadMap(std::vector<std::vector<Cell>>& mapData) ;
     void updatePlayerPosition(int id, const sf::Vector2f& position);
-    
+    void initPlayer(const sf::Vector2f& spawnPosition);
 private:
     sf::RenderWindow& window;
     std::atomic<bool>& networkRunning;
@@ -35,7 +36,7 @@ private:
     NetworkClient* client = nullptr;
     int id;
     std::vector<Player> remotePlayers;
-    Player localPlayer;
+    std::optional<Player> localPlayer;
     sf::Font font;
     bool windowHasFocus = false;
     std::chrono::steady_clock::time_point lastSendTime = std::chrono::steady_clock::now();

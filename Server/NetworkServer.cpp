@@ -98,8 +98,9 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
             for(int i = 1; i < nextPlayerId-1; ++i) {
                 auto pos = getPlayerPositionById(i, connectedPlayers);
                 if (pos.has_value()) {
-                    // std::cout << "Position du joueur " << i << ": x=" << pos->x << ", y=" << pos->y << std::endl;
+                    
                     auto positionPacket = createPositionPacket(static_cast<uint8_t>(i), pos.value());
+                    
                     broadcast(positionPacket);
                 }
             }

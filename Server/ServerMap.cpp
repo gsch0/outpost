@@ -1,10 +1,12 @@
 #include "ServerMap.hpp"
 
 
-ServerMap::ServerMap(){
+ServerMap::ServerMap(): gen(std::random_device{}()), 
+      distribCluster(0, CLUSTER_LUCK - 1) ,
+      distribPropagate(0, CLUSTER_PROPAGATE_LUCK - 1) {
 
     createMap();
-    showMap();
+    
     std::cout << "ServerMap initialized.\n";
 }
 
@@ -14,34 +16,30 @@ void ServerMap::placeCluster(int x, int y, int width, int height, TileType type)
     tile.type = static_cast<uint8_t>(type);
     tile.isWalkable = false;
 
-    // Position centrale
     placeTile(x, y, tile);
-    std::cout << "Placing cluster at (" << x << ", " << y << ") with type " << static_cast<int>(type) << "\n";
 
-    // Fonction utilitaire locale pour vérifier si la tuile en (x,y) est du type Grass
     auto isGrass = [&](int cx, int cy) -> bool {
         if (cy < 0 || cy >= map.size() || cx < 0 || cx >= map[cy].size())
             return false;
         const Tile* top = map[cy][cx].getTopTile();
         return top && top->type == static_cast<uint8_t>(TileType::Grass);
     };
-    
-    // Directions autour
-    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x, y - 1))
+
+    if (distribPropagate(gen) == 1 && isGrass(x, y - 1))
         placeTile(x, y - 1, tile);
-    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x, y + 1))
+    if (distribPropagate(gen) == 1 && isGrass(x, y + 1))
         placeTile(x, y + 1, tile);
-    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x - 1, y))
+    if (distribPropagate(gen) == 1 && isGrass(x - 1, y))
         placeTile(x - 1, y, tile);
-    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x + 1, y))
+    if (distribPropagate(gen) == 1 && isGrass(x + 1, y))
         placeTile(x + 1, y, tile);
-    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x - 1, y - 1))
+    if (distribPropagate(gen) == 1 && isGrass(x - 1, y - 1))
         placeTile(x - 1, y - 1, tile);
-    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x + 1, y - 1))
+    if (distribPropagate(gen) == 1 && isGrass(x + 1, y - 1))
         placeTile(x + 1, y - 1, tile);
-    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x - 1, y + 1))
+    if (distribPropagate(gen) == 1 && isGrass(x - 1, y + 1))
         placeTile(x - 1, y + 1, tile);
-    if (rand() % CLUSTER_PROPAGATE_LUCK == 1 && isGrass(x + 1, y + 1))
+    if (distribPropagate(gen) == 1 && isGrass(x + 1, y + 1))
         placeTile(x + 1, y + 1, tile);
 }
 
@@ -60,9 +58,7 @@ void ServerMap::printMap(const std::vector<std::vector<Cell>>& map) {
     }
 }
 
-void ServerMap::createMap(){
-    
-
+void ServerMap::createMap() {
     map = std::vector<std::vector<Cell>>(height, std::vector<Cell>(width));
     for (int j = 0; j < height; ++j) {
         for (int i = 0; i < width; ++i) {
@@ -72,27 +68,19 @@ void ServerMap::createMap(){
 
     for (int j = 0; j < height; ++j) {
         for (int i = 0; i < width; ++i) {
-            
-            int r = rand()% CLUSTER_LUCK ;
-            // std::cout << "Random number: " << r << std::endl;
-            
-            switch (r)
-            {
-            case 1:
-                
-                placeCluster(i, j, 10, 10, TileType::Rock);
-
-                break;
-            case 2:
-                placeCluster(i, j, 10, 10, TileType::Tree);
-                break;
-            default:
-                break;
+            int r = distribCluster(gen);
+            switch (r) {
+                case 1:
+                    placeCluster(i, j, 10, 10, TileType::Rock);
+                    break;
+                case 2:
+                    placeCluster(i, j, 10, 10, TileType::Tree);
+                    break;
+                default:
+                    break;
             }
-
         }
     }
-    // printMap(map);
 }
 
 void ServerMap::placeTile(int x, int y, const Tile& tile) {

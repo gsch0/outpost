@@ -115,7 +115,7 @@ std::vector<uint8_t> createMapDataPacket(const std::vector<uint8_t>& serializedM
     packet.push_back(static_cast<uint8_t>(PacketType::Map)); // Identifiant du paquet
     packet.insert(packet.end(), serializedMap.begin(), serializedMap.end());
      // Affiche les données du paquet pour le débogage
-    printMapDataPacket(packet);
+    // printMapDataPacket(packet);
     return packet;
 }
 

@@ -24,6 +24,7 @@ server.exe: $(SERVER_OBJS)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
 
 clean:
-	del /Q $(subst /,\,$(CLIENT_OBJS) $(SERVER_OBJS)) client.exe server.exe 2>NUL || true
-
+	del /Q $(subst /,\,$(CLIENT_OBJS)) $(subst /,\,$(SERVER_OBJS)) 2>NUL || exit 0
+	del /Q client.exe server.exe 2>NUL || exit 0
+	
 .PHONY: all clean

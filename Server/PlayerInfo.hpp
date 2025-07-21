@@ -5,5 +5,5 @@
 struct PlayerInfo {
     int id;
     ENetPeer* peer;
-    sf::Vector2f position = sf::Vector2f(300.f,300.f); // Position du joueur
+    sf::Vector2f position = sf::Vector2f(0.f,720.f); // Position du joueur
 };

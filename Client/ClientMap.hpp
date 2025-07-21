@@ -6,18 +6,21 @@
 
 #include <iostream>
 #include <SFML/Graphics.hpp>
-
+#include "Constant.hpp"
 class ClientMap {
 public:
     ClientMap();
     void showMap();
     void loadMap(std::vector<std::vector<Cell>>& mapData);
     void render(sf::RenderWindow& windowRef,sf::View cameraView);
-    sf::Vector2f cartesianToIsometric(int x, int y, int tileWidth, int tileHeight);
+    sf::Vector2f cartesianToIsometric(int x, int y);
+    bool isBlocked(int x,int y) const;
+    int getWidth() const { return map[0].size(); }
+    int getHeight() const { return map.size(); }
+    
 
 private:
     std::vector<std::vector<Cell>> map; // Représentation de la carte
-    const int TILE_WIDTH  = 32;
-    const int TILE_HEIGHT = 32;
+    
     sf::Texture tileset;
 };

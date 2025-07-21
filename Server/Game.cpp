@@ -20,7 +20,7 @@ void Game::update(float deltaTime) {
 }
 
 void Game::addPlayer(uint32_t id, const std::string& name) {
-    players[id] = Player{ id, name, 0.0f, 0.0f };
+    players[id] = Player{ id, name, 0.f, 720.f }; // Position initiale (0, 0)
     std::cout << "Player " << name << " joined.\n";
 }
 
