@@ -1,7 +1,7 @@
 #pragma once
 #include <vector>
 #include "MapData.hpp"
-
+#include <iostream>
 struct Cell {
     std::vector<Tile> tiles;
 
@@ -20,7 +20,10 @@ struct Cell {
 
     bool isWalkable() const {
         for (const auto& tile : tiles) {
-            if (!tile.isWalkable) return false;
+            if (!tile.isWalkable) {
+                // std::cout << "Cell is not walkable\n";
+                return false;
+            }
         }
         return true;
     }

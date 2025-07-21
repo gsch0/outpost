@@ -31,6 +31,7 @@ public:
     void initPlayer(const sf::Vector2f& spawnPosition);
 private:
     sf::RenderWindow& window;
+    bool inventoryOpen = false;
     std::atomic<bool>& networkRunning;
     GameState& gameState;
     NetworkClient* client = nullptr;

@@ -12,11 +12,9 @@ ServerMap::ServerMap(): gen(std::random_device{}()),
 
 
 void ServerMap::placeCluster(int x, int y, int width, int height, TileType type) {
-    Tile tile;
-    tile.type = static_cast<uint8_t>(type);
-    tile.isWalkable = false;
+    
 
-    placeTile(x, y, tile);
+    placeTile(x, y, Tile(type, false));
 
     auto isGrass = [&](int cx, int cy) -> bool {
         if (cy < 0 || cy >= map.size() || cx < 0 || cx >= map[cy].size())
@@ -26,21 +24,21 @@ void ServerMap::placeCluster(int x, int y, int width, int height, TileType type)
     };
 
     if (distribPropagate(gen) == 1 && isGrass(x, y - 1))
-        placeTile(x, y - 1, tile);
+        placeTile(x, y - 1, Tile(type, false));
     if (distribPropagate(gen) == 1 && isGrass(x, y + 1))
-        placeTile(x, y + 1, tile);
+        placeTile(x, y + 1, Tile(type, false));
     if (distribPropagate(gen) == 1 && isGrass(x - 1, y))
-        placeTile(x - 1, y, tile);
+        placeTile(x - 1, y, Tile(type, false));
     if (distribPropagate(gen) == 1 && isGrass(x + 1, y))
-        placeTile(x + 1, y, tile);
+        placeTile(x + 1, y, Tile(type, false));
     if (distribPropagate(gen) == 1 && isGrass(x - 1, y - 1))
-        placeTile(x - 1, y - 1, tile);
+        placeTile(x - 1, y - 1, Tile(type, false));
     if (distribPropagate(gen) == 1 && isGrass(x + 1, y - 1))
-        placeTile(x + 1, y - 1, tile);
+        placeTile(x + 1, y - 1, Tile(type, false));
     if (distribPropagate(gen) == 1 && isGrass(x - 1, y + 1))
-        placeTile(x - 1, y + 1, tile);
+        placeTile(x - 1, y + 1, Tile(type, false));
     if (distribPropagate(gen) == 1 && isGrass(x + 1, y + 1))
-        placeTile(x + 1, y + 1, tile);
+        placeTile(x + 1, y + 1,Tile(type, false));
 }
 
 
@@ -54,7 +52,7 @@ void ServerMap::printMap(const std::vector<std::vector<Cell>>& map) {
             }
             std::cout << " | "; // Séparateur entre les cellules
         }
-        std::cout << '\n';
+        std::cout << 'A\n';
     }
 }
 
@@ -81,6 +79,8 @@ void ServerMap::createMap() {
             }
         }
     }
+    
+
 }
 
 void ServerMap::placeTile(int x, int y, const Tile& tile) {

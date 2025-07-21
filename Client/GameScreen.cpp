@@ -24,12 +24,17 @@ void GameScreen::handleEvent(sf::Event& event) {
         windowHasFocus = true;
     } else if (event.type == sf::Event::LostFocus) {
         windowHasFocus = false;
+    }else if (event.type == sf::Event::KeyPressed) {
+        if (event.key.code == sf::Keyboard::Tab) {
+            inventoryOpen = !inventoryOpen; // Toggle l'état de l'inventaire
+            std::cout << (inventoryOpen ? "Inventory opened" : "Inventory closed") << std::endl;
+        }
     }
 }
 
 void GameScreen::update() {
     if (localPlayer && windowHasFocus) {
-        localPlayer->handleInput(clientMap);
+        localPlayer->handleInput(clientMap,window);
         cameraView.setCenter(localPlayer->getPosition());
     }
 
@@ -75,7 +80,9 @@ void GameScreen::updatePlayerPosition(int playerId, const sf::Vector2f& position
     }
 
     for (auto& player : remotePlayers) {
+        
         if (player.getId() == playerId) {
+            std::cout << "Updating position for player ID: " << playerId << "\n";
             sf::Vector2f oldPos = player.getPosition();
             player.setPositionLerp(position);
 
@@ -114,7 +121,7 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
 
     for (int i = 1; i <= nbrePlayer; ++i) {
         if (i != id) {
-            Player player(i, sf::Vector2f(0.f, 720.f));
+            Player player(i, sf::Vector2f(0.f, 100.f));
             remotePlayers.push_back(player);
         }
     }
@@ -125,7 +132,7 @@ void GameScreen::loadMap(std::vector<std::vector<Cell>>& mapData) {
     clientMap.loadMap(mapData);
 
     // Initialisation du joueur après chargement de la map
-    initPlayer(sf::Vector2f( 0.f,720.f)); // Ou une vraie position spawn
+    initPlayer(sf::Vector2f( 0.f,100.f)); // Ou une vraie position spawn
 }
 
 void GameScreen::initPlayer(const sf::Vector2f& spawnPosition) {

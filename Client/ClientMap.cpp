@@ -1,4 +1,5 @@
 #include "ClientMap.hpp"
+#include "IsoUtils.hpp"
 
 ClientMap::ClientMap() {
     if (!tileset.loadFromFile("Assets/spritesheet.png")) {
@@ -10,6 +11,7 @@ ClientMap::ClientMap() {
 void ClientMap::loadMap(std::vector<std::vector<Cell>>& mapData) {
     map = mapData;
     std::cout << "Load map...\n";
+    showMap();
 }
 
 bool ClientMap::isBlocked(int x, int y) const {
@@ -28,14 +30,14 @@ void ClientMap::showMap() {
 // ✅ Conversion cartésienne → isométrique
 sf::Vector2f ClientMap::cartesianToIsometric(int x, int y) {
     return {
-        (y - x) * (TILE_WIDTH*SCALE / 2.f),
+        (x - y) * (TILE_WIDTH*SCALE / 2.f),
         (x + y) * (TILE_VISIBLE_HEIGHT*SCALE / 2.f)
     };
 }
 
 void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
     if (map.empty()) return;
-
+    
     int mapWidth = map[0].size();
     int mapHeight = map.size();
 
@@ -59,6 +61,7 @@ void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
             maxLayers = std::max(maxLayers, static_cast<int>(cell.tiles.size()));
 
     // 🧱 Rendu couche par couche
+    
     for (int layer = 0; layer < maxLayers; ++layer) {
         for (int y = 0; y < mapHeight; ++y) {
             for (int x = 0; x < mapWidth; ++x) {
@@ -80,7 +83,7 @@ void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
                 // 🎨 Sélection de la texture selon le type
                 switch (tile.type) {
                     case static_cast<uint8_t>(TileType::Grass):
-                        sprite.setTextureRect({ 3 * TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
+                        sprite.setTextureRect({ 6 * TILE_WIDTH, 2 * 32, TILE_WIDTH, 32 });
                         break;
                     case static_cast<uint8_t>(TileType::Rock):
                         sprite.setTextureRect({ 9 * TILE_WIDTH, 5 * 32, TILE_WIDTH, 32 });
@@ -101,13 +104,28 @@ void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
                 sprite.setScale(SCALE, SCALE);
 
                 // 🧱 Décalage vertical en cas de couches empilées
-                float layerOffset = layer * (TILE_VISIBLE_HEIGHT * SCALE / 2.f);
-                sprite.setPosition(pos.x, pos.y - layerOffset);
-
-                windowRef.draw(sprite);
+                float layerOffset = layer * (TILE_VISIBLE_HEIGHT * SCALE / 2.f) ;
+                sprite.setPosition(pos.x, pos.y -layerOffset);
 
                 
+               
+
+                // 🎯 On ne surligne que la tuile supérieure (top tile)
+                sf::Vector2f worldPos = windowRef.mapPixelToCoords(sf::Mouse::getPosition(windowRef));
+                sf::Vector2i mouseTile = IsoUtils::getTilePosition(worldPos);
+                bool isTopTile = (layer == static_cast<int>(cell.tiles.size()) - 1);
+                bool isMouseOver = (sf::Vector2i(x, y) == mouseTile);
+
+                if (isTopTile && isMouseOver) {
+                    
+                    sprite.setColor(sf::Color(0, 255, 0, 255)); // Surlignage jaune semi-transparent
+                    
+                }
+                
+            
+                windowRef.draw(sprite);
             }
         }
     }
+   
 }

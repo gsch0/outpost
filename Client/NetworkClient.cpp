@@ -139,8 +139,8 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         std::optional<std::pair<uint8_t, sf::Vector2f>> position = decodePositionPacket(data, size);
                         
                         if (position.has_value()) {
-                            // std::cout << "Player ID: " << static_cast<int>(position->first) 
-                            //           << ", Position: (" << position->second.x << ", " << position->second.y << ")\n";
+                            std::cout << "Player ID: " << static_cast<int>(position->first) 
+                                      << ", Position: (" << position->second.x << ", " << position->second.y << ")\n";
                             onPositionReceived(static_cast<int>(position->first),position->second);    
                         } else {
                             std::cout << "Erreur décodage Position" << std::endl;

@@ -121,7 +121,7 @@ std::vector<uint8_t> createMapDataPacket(const std::vector<uint8_t>& serializedM
 
 
 bool isWalkableFromType(uint8_t type) {
-    return (type != static_cast<uint8_t>(TileType::Rock) && type != static_cast<uint8_t>(TileType::Water));
+    return (type != static_cast<uint8_t>(TileType::Rock) && type != static_cast<uint8_t>(TileType::Tree));
 }
 
 std::vector<std::vector<Cell>> decodeMapPacket(const std::vector<uint8_t>& data) {
@@ -144,6 +144,7 @@ std::vector<std::vector<Cell>> decodeMapPacket(const std::vector<uint8_t>& data)
                 if (index >= data.size()) return {}; // sécurité
                 Tile tile;
                 tile.type = data[index++];
+                tile.isWalkable = isWalkableFromType(tile.type);
                 cell.tiles.push_back(tile);
             }
 

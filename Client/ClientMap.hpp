@@ -7,6 +7,8 @@
 #include <iostream>
 #include <SFML/Graphics.hpp>
 #include "Constant.hpp"
+
+
 class ClientMap {
 public:
     ClientMap();
@@ -17,6 +19,7 @@ public:
     bool isBlocked(int x,int y) const;
     int getWidth() const { return map[0].size(); }
     int getHeight() const { return map.size(); }
+    
     
 
 private:

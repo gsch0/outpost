@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cmath>
 #include "Constant.hpp"
+#include "IsoUtils.hpp"
+
 class Player {
 public:
     Player(int id, sf::Vector2f position);
@@ -17,15 +19,12 @@ public:
     void setPositionLerp(sf::Vector2f pos);
     sf::Vector2f getPosition() const;
     void move(sf::Vector2f delta);
-    void handleInput(const ClientMap& map);
+    void handleInput(const ClientMap& map,sf::RenderWindow& window);
     std::vector<MoveType> getMoves() const;
     void clearMoves();
     
     void setMoves(const std::vector<MoveType>& newMoves);
-    sf::Vector2i isometricToCartesian(float isoX, float isoY);
-    sf::Vector2f cartesianToIsometric(int x, int y);
-
-    sf::Vector2i getTilePosition(sf::Vector2f pos);
+    
     bool isColliding(sf::Vector2f nextPos, const ClientMap& map);
 private:
     
@@ -38,6 +37,6 @@ private:
     float speed = 3.f;
     
     bool spawn = true; // Indique si le joueur est en spawn
-    
+    MoveType lastDirection = MoveType::Down;
     
 };
