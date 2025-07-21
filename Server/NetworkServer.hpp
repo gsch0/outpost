@@ -7,6 +7,7 @@
 #include "../Network/MoveType.hpp"
 #include <SFML/Graphics.hpp>
 #include "HandleMovement.hpp"
+#include "../Network/Inventory.hpp"
 
 // struct PlayerInfo {
 //     int id;
@@ -30,7 +31,7 @@ private:
     ENetHost* server = nullptr;
     std::map<ENetPeer*, PlayerInfo> connectedPlayers;
     int nextPlayerId = 1;
-
+    std::map<int, PlayerInfo> playersById;
     void handleConnect(ENetPeer* peer);
     void handleReceive(ENetPeer* peer, ENetPacket* packet);
     void handleDisconnect(ENetPeer* peer);

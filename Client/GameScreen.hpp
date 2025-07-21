@@ -29,6 +29,7 @@ public:
     void loadMap(std::vector<std::vector<Cell>>& mapData) ;
     void updatePlayerPosition(int id, const sf::Vector2f& position);
     void initPlayer(const sf::Vector2f& spawnPosition);
+    void ShowInventory();
 private:
     sf::RenderWindow& window;
     bool inventoryOpen = false;

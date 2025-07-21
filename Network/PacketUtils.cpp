@@ -179,3 +179,40 @@ std::optional<std::pair<uint8_t, sf::Vector2f>> decodePositionPacket(const uint8
 
     return std::make_pair(playerId, position);
 }
+
+std::vector<uint8_t> createInventorySyncPacket(const Inventory& inventory) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::INVENTORY_SYNC));
+    packet.push_back(static_cast<uint8_t>(inventory.getSize())); // Taille de l'inventaire
+
+    for (const auto& item : inventory.getItems()) {
+        packet.push_back(item.id);
+        packet.push_back(item.quantity);
+    }
+
+    return packet;
+}
+
+std::optional<Inventory> decodeInventorySyncPacket(const uint8_t* data, size_t size) {
+    if (size < 2) return std::nullopt; // Besoin de type + taille de l'inventaire
+
+    if (data[0] != static_cast<uint8_t>(PacketType::INVENTORY_SYNC)) return std::nullopt;
+
+    uint8_t inventorySize = data[1];
+    Inventory inventory;
+
+    size_t index = 2;
+    for (uint8_t i = 0; i < inventorySize; ++i) {
+        if (index >= size) return std::nullopt; // Sécurité
+        uint8_t itemId = data[index++];
+        if (itemId == 0) {
+            inventory.addItem(Item()); // Slot vide
+        } else {
+            if (index >= size) return std::nullopt; // Sécurité
+            uint8_t quantity = data[index++];
+            inventory.addItem(Item(itemId, quantity));
+        }
+    }
+
+    return inventory;
+}

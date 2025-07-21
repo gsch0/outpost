@@ -10,6 +10,7 @@
 #include <optional> 
 #include <cstring>
 #include <SFML/Graphics.hpp>
+#include "Inventory.hpp"
 enum class PacketType : uint8_t {
     Unknown =0,
     IdPacket = 1,
@@ -19,6 +20,8 @@ enum class PacketType : uint8_t {
     StartGame = 5,
     Map =6,
     PlayerPosition =7,
+    INVENTORY_SYNC = 8,
+    InventoryAction = 9,
     // ...
 };
 
@@ -40,3 +43,6 @@ std::vector<std::vector<Cell>> decodeMapPacket(const std::vector<uint8_t>& data)
 
 std::vector<uint8_t> createPositionPacket(uint8_t playerId, const sf::Vector2f& position);
 std::optional<std::pair<uint8_t, sf::Vector2f>> decodePositionPacket(const uint8_t* data, size_t size);
+
+std::vector<uint8_t> createInventorySyncPacket(const Inventory& inventory);
+std::optional<Inventory> decodeInventorySyncPacket(const uint8_t* data, size_t size);

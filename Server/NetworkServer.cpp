@@ -72,7 +72,7 @@ void NetworkServer::handleConnect(ENetPeer* peer) {
     PlayerInfo info;
     info.id = nextPlayerId++;
     info.peer = peer;
-
+    info.inventory= Inventory(); // Initialize inventory for the new player
     connectedPlayers[peer] = info;
 
     auto packetData = createIdPacket(info.id);
@@ -102,6 +102,7 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
                     auto positionPacket = createPositionPacket(static_cast<uint8_t>(i), pos.value());
                     
                     broadcast(positionPacket);
+                    
                 }
             }
             onGameStart();

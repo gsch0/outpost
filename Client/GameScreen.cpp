@@ -59,7 +59,40 @@ void GameScreen::update() {
     }
 }
 
+void GameScreen::ShowInventory() {
+    sf::RectangleShape inventoryBox(sf::Vector2f(window.getSize().x, window.getSize().y));
+    inventoryBox.setFillColor(sf::Color(50, 50, 50, 200)); // Couleur semi-transparente
+    inventoryBox.setPosition(0.f, 0.f); // Fond plein écran
+    window.draw(inventoryBox);
+
+    const int columns = 8;
+    const int rows = 3;
+    const float slotSize = 48.f;
+    const float padding = 10.f;
+    const float slotSpacing = slotSize + padding;
+
+    float totalWidth = columns * slotSpacing - padding;
+    float totalHeight = rows * slotSpacing - padding;
+
+    float startX = (window.getSize().x - totalWidth) / 2.f;
+    float startY = (window.getSize().y - totalHeight) / 2.f;
+
+    for (int j = 0; j < rows; ++j) {
+        for (int i = 0; i < columns; ++i) {
+            sf::RectangleShape itemBox(sf::Vector2f(slotSize, slotSize));
+            itemBox.setPosition(startX + i * slotSpacing, startY + j * slotSpacing);
+            itemBox.setFillColor(sf::Color::Black);
+            itemBox.setOutlineColor(sf::Color(150, 150, 150));
+            itemBox.setOutlineThickness(2.f);
+            window.draw(itemBox);
+        }
+    }
+
+    // Tu peux ensuite afficher les objets ici par-dessus
+}
+
 void GameScreen::render() {
+    
     window.setView(cameraView);
     clientMap.render(window, cameraView);
 
@@ -69,6 +102,20 @@ void GameScreen::render() {
 
     if (localPlayer)
         localPlayer->render(window);
+
+    if (inventoryOpen) {
+        // Sauvegarde la vue courante (camera)
+        sf::View oldView = window.getView();
+
+        // Utilise la vue par défaut (plein écran)
+        window.setView(window.getDefaultView());
+
+        ShowInventory(); // Dessine l'inventaire en "vue écran"
+
+        // Restaure la caméra du jeu
+        window.setView(oldView);
+    }
+    
 }
 
 void GameScreen::updatePlayerPosition(int playerId, const sf::Vector2f& position) {
