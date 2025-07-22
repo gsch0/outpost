@@ -38,7 +38,9 @@ void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos) {
     auto& map = getMap();
     Cell& cell = map.getCell(tilePos.x, tilePos.y);
     const Tile* topTile = cell.getTopTile();
-
+    static std::random_device rd;
+    static std::mt19937 gen(rd()); // Mersenne Twister
+    std::uniform_int_distribution<> distrib(3, 6);
     // if (!topTile || !topTile->isCollectable()) {
     //     std::cout << "Tuile non collectable : (" << tilePos.x << ", " << tilePos.y << ")\n";
     //     return;
@@ -46,23 +48,22 @@ void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos) {
 
     // Ajoute l'objet à l'inventaire du joueur
     auto& playerInfo = server->getPlayerInfo(playerId);
-    Item newItem(static_cast<uint8_t>(topTile->type),1);
+    Item newItem(static_cast<uint8_t>(topTile->type),static_cast<uint8_t>(distrib(gen)));
     playerInfo.inventory.addItem(newItem);
-    playerInfo.inventory.printInventory();
-
+    
     // Retire l'objet de la carte
     cell.removeTopTileIfNotGround();
-    map.showMap();
-    std::cout << "Collecte réussie par le joueur " << static_cast<uint8_t>(playerId) 
-              << " à la position (" << tilePos.x << ", " << tilePos.y << ")\n";
+    // map.showMap();
+    // std::cout << "Collecte réussie par le joueur " << static_cast<uint8_t>(playerId) 
+    //           << " à la position (" << tilePos.x << ", " << tilePos.y << ")\n";
 
     // Synchronise l'inventaire avec tous les clients
     auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);
-    server->broadcast(inventoryPacket);
-
+    server->sendToPlayer(playerId,inventoryPacket);
+    
     // Optionnel : Synchroniser la carte avec les autres clients
     auto mapUpdatePacket = createMapUpdatePacket(tilePos.x, tilePos.y, cell);
-    server->sendToPlayer(playerId,mapUpdatePacket);
+    server->broadcast(mapUpdatePacket);
 }
 
 void Game::switchPhase() {

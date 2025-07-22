@@ -14,6 +14,7 @@
 #include <tuple>
 #include "MapData.hpp"
 #include <string>
+#include "ItemId.hpp"
 
 enum class PacketType : uint8_t {
     Unknown =0,
@@ -28,6 +29,7 @@ enum class PacketType : uint8_t {
     Collect =9,
     InventoryAction = 10,
     MapUpdate = 11,
+    Craft = 12,
     // ...
 };
 
@@ -58,3 +60,6 @@ std::optional<std::pair<uint8_t, sf::Vector2f>> decodeCollectPacket(const uint8_
 
 std::vector<uint8_t> createMapUpdatePacket(uint8_t x, uint8_t y, const Cell& cell);
 std::optional<std::tuple<uint8_t, uint8_t, Cell>> decodeMapUpdatePacket(const uint8_t* data, size_t size);
+
+std::vector<uint8_t> createCraftPacket(uint8_t playerId,ItemId itemId) ;
+std::optional<std::pair<uint8_t, ItemId>> decodeCraftPacket(const uint8_t* data, size_t size);

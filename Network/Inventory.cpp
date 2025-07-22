@@ -52,3 +52,4 @@ std::string getItemNameFromId(uint8_t id) {
         default: return "Inconnu";
     }
 }
+

@@ -53,4 +53,8 @@ private:
     std::vector<std::vector<Tile>> map;
     ClientMap clientMap;
     sf::View cameraView;
+    sf::Texture itemTexture;
+    sf::Clock clickCooldownClock;
+    bool canClick = true;
+    float clickCooldown = 0.3f;
 };

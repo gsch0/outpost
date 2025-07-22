@@ -8,7 +8,12 @@ GameScreen::GameScreen(sf::RenderWindow& windowRef, std::atomic<bool>& running, 
         std::cerr << "Erreur : police non chargée.\n";
         std::exit(1);
     }
-
+    
+    if (!itemTexture.loadFromFile("Assets/items.png")) {
+        std::cerr << "Erreur de chargement de items.png\n";
+    }else {
+        std::cout << "items.png chargé avec succès\n";
+    }
     window.setTitle("Game " + std::to_string(id));
     std::cout << "Game initialized.\n";
 
@@ -84,14 +89,120 @@ void GameScreen::update() {
         lastSendTime = now;
     }
 }
+inline sf::IntRect getItemTextureRect(uint8_t id) {
+    int iconSize = 48;
+    int columns = 2;
+    int x = id* iconSize;
+    int y = iconSize *id;
+    return sf::IntRect(x, y, iconSize, iconSize);
+}
 
 void GameScreen::ShowInventory() {
+    if (clickCooldownClock.getElapsedTime().asSeconds() >= clickCooldown) {
+        canClick = true;
+    }
+
     const Inventory& inventory = localPlayer->getInventory();
     
     sf::RectangleShape inventoryBox(sf::Vector2f(window.getSize().x, window.getSize().y));
     inventoryBox.setFillColor(sf::Color(50, 50, 50, 200)); // Couleur semi-transparente
     inventoryBox.setPosition(0.f, 0.f);
     window.draw(inventoryBox);
+
+    float recipeStartY = 0.f; // Position verticale sous l'inventaire
+    float recipeX = 0.f;
+
+    float iconSize = 48.f;
+    float spacing = 8.f;
+
+    for (const auto& recipe : allRecipes) {
+        float x = recipeX;
+
+        
+
+        // Résultat
+        sf::Sprite resultSprite;
+        resultSprite.setTexture(itemTexture);
+
+        switch (static_cast<int>(recipe.result)) {
+            case 2:
+                resultSprite.setTextureRect({0 * 48, 0 * 48, 48, 48});
+                break;
+            case 3:
+                resultSprite.setTextureRect({1 * 48, 0 * 48, 48, 48});
+                break;
+            case 4:
+                resultSprite.setTextureRect({0 * 48, 1 * 48, 48, 48});
+                break;
+            // Ajoute d'autres cases si nécessaire
+        }
+
+        resultSprite.setPosition(x, recipeStartY);
+        resultSprite.setScale(1.5f, 1.5f); // Ajuste la taille de l'icône
+        window.draw(resultSprite);
+
+        // Quantité résultat
+        sf::Text resQtyText;
+        resQtyText.setFont(font);
+        resQtyText.setCharacterSize(12);
+        resQtyText.setFillColor(sf::Color::White);
+        resQtyText.setString("x" + std::to_string(recipe.resultQuantity));
+        resQtyText.setPosition(x+35.f*1.5, recipeStartY + iconSize);
+        window.draw(resQtyText);
+
+        sf::FloatRect resultBounds = resultSprite.getGlobalBounds();
+        sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+
+        if (resultBounds.contains(static_cast<sf::Vector2f>(mousePos))) {
+            // Afficher l'infobulle avec les ingrédients
+            std::string tooltipText = "Craft:\n";
+            for (const auto& ingredient : recipe.ingredients) {
+                tooltipText += "- " + getItemNameFromId(static_cast<uint8_t>(ingredient.first)) + " x" + std::to_string(ingredient.second) + "\n";
+            }
+
+            sf::Text tooltip;
+            tooltip.setFont(font);
+            tooltip.setString(tooltipText);
+            tooltip.setCharacterSize(14);
+            tooltip.setFillColor(sf::Color::White);
+
+            sf::FloatRect textBounds = tooltip.getLocalBounds();
+            sf::RectangleShape tooltipBox;
+            tooltipBox.setSize({textBounds.width + 10.f, textBounds.height + 10.f});
+            tooltipBox.setFillColor(sf::Color(30, 30, 30, 220));
+            tooltipBox.setOutlineColor(sf::Color::White);
+            tooltipBox.setOutlineThickness(1.f);
+            tooltipBox.setPosition(mousePos.x + 10.f, mousePos.y + 10.f);
+            tooltip.setPosition(mousePos.x + 15.f, mousePos.y + 15.f);
+
+            window.draw(tooltipBox);
+            window.draw(tooltip);
+
+            if (sf::Mouse::isButtonPressed(sf::Mouse::Left)&&canClick) {
+                // Ici, on détecte un clic gauche : lancer le craft
+                std::cout << "Clique détecté sur l'item crafté : "
+                        << static_cast<int>(recipe.result) << std::endl;
+                
+                auto craftPacket = createCraftPacket(static_cast<uint8_t>(id),recipe.result);
+                client->sendReliable(craftPacket);
+                canClick = false;
+
+                clickCooldownClock.restart();
+
+
+                //static_cast<int>(recipe.result)
+            }
+        }
+
+        // Décaler vers le bas pour la prochaine recette
+        recipeStartY += iconSize + 25.f;
+        x += 20.f;
+
+    }
+
+    
+
+
 
     const int columns = 8;
     const int rows = 3;
@@ -117,7 +228,7 @@ void GameScreen::ShowInventory() {
             // Dessiner la case
             sf::RectangleShape itemBox(sf::Vector2f(slotSize, slotSize));
             itemBox.setPosition(pos);
-            itemBox.setFillColor(sf::Color::Black);
+            itemBox.setFillColor(sf::Color::White);
             itemBox.setOutlineColor(sf::Color(150, 150, 150));
             itemBox.setOutlineThickness(2.f);
             window.draw(itemBox);
@@ -125,14 +236,33 @@ void GameScreen::ShowInventory() {
             // Si un item est présent, l'afficher
             if (itemIndex < items.size() && items[itemIndex].quantity > 0) {
                 const Item& item = items[itemIndex];
+               
+                
 
-                // Afficher le nom de l'objet (ou un id)
+                // Sprite d'icône
+                sf::Sprite itemSprite;
+                itemSprite.setTexture(itemTexture);
+                itemSprite.setColor(sf::Color(255, 255, 255, 255));
+                switch(static_cast<int>(item.id)){
+                    case 2:
+                        itemSprite.setTextureRect({ 0*48, 0 * 48, 48, 48 });
+                        break;
+                    case 3:
+                        itemSprite.setTextureRect({1* 48, 0 * 48, 48, 48 });
+                        break;
+                
+                }
+                itemSprite.setPosition(pos);
+                window.draw(itemSprite);
+                
+
+                    // Texte (quantité)
                 sf::Text itemText;
                 itemText.setFont(font);
                 itemText.setCharacterSize(12);
-                itemText.setFillColor(sf::Color::White);
-                itemText.setString(getItemNameFromId(item.id) + " x" + std::to_string(item.quantity));
-                itemText.setPosition(pos.x + 4.f, pos.y + 4.f);
+                itemText.setFillColor(sf::Color::Black);
+                itemText.setString("x" + std::to_string(item.quantity));
+                itemText.setPosition(pos.x + 2, pos.y + slotSize - 14);
                 window.draw(itemText);
 
                 // TODO: Si tu as une icône, tu peux dessiner un sprite ici

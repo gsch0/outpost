@@ -56,7 +56,7 @@ void NetworkServer::broadcast(const std::vector<uint8_t>& data, enet_uint8 chann
 }
 void NetworkServer::sendToPlayer(uint8_t playerId, const std::vector<uint8_t>& data) {
     auto it = playersById.find(playerId);
-    std::cout << "Players IDs in playersById: ";
+    
     for (const auto& [id, info] : playersById) {
         std::cout << id << " ";
     }
@@ -175,11 +175,24 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
 
                 // Vérifie si la tuile est valide
                 
-
+                
                 // Appelle le callback pour déléguer la logique à `Game`
                 if (onCollectReceived) {
                     onCollectReceived(playerId, tilePos);
                 }
+            }
+            break;
+        }
+        case PacketType::Craft: {
+            auto result = decodeCraftPacket(data, size);
+            if (result) {
+                uint8_t playerId = result->first;
+                ItemId craftedItem = result->second;
+                std::cout << "Craft request from player ID: " << static_cast<int>(playerId)
+                        << ", wants to craft item ID: " << static_cast<int>(craftedItem) << std::endl;
+
+                // Tu peux ici ajouter la logique pour vérifier si le joueur a les bons ingrédients,
+                // et mettre à jour son inventaire en conséquence.
             }
             break;
         }

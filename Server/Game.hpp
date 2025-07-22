@@ -7,6 +7,7 @@
 #include <string>
 #include "ServerMap.hpp"
 #include "NetworkServer.hpp"
+#include <random>
 enum class GamePhase {
     Day,
     Night

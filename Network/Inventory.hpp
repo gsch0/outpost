@@ -4,7 +4,8 @@
 #include <iostream>
 #include <string>
 #include "MapData.hpp"
-
+#include "Crafting.hpp"
+#include "ItemId.hpp"
 
 std::string getItemNameFromId(uint8_t id);
 struct Item {
@@ -25,5 +26,6 @@ public:
     const std::vector<Item>& getItems() const;
     const Item& getItem(size_t index) const;
     void printInventory() const;
+    bool craftItem(ItemId id);
 };
 

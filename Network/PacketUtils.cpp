@@ -274,3 +274,23 @@ std::optional<std::tuple<uint8_t, uint8_t, Cell>> decodeMapUpdatePacket(const ui
 
     return std::make_tuple(x, y, cell);
 }
+
+std::vector<uint8_t> createCraftPacket(uint8_t playerId,ItemId itemId) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::Craft)); // Type du paquet
+    packet.push_back(static_cast<uint8_t>(playerId));
+    packet.push_back(static_cast<uint8_t>(itemId)); // Ajoute l'ID de l'item
+    return packet;
+}
+
+std::optional<std::pair<uint8_t, ItemId>> decodeCraftPacket(const uint8_t* data, size_t size)
+{
+    if (size < 3) return std::nullopt;
+
+    if (data[0] != static_cast<uint8_t>(PacketType::Craft)) return std::nullopt;
+
+    uint8_t playerId = data[1];
+    ItemId itemId = static_cast<ItemId>(data[2]);
+
+    return std::make_pair(playerId, itemId);
+}

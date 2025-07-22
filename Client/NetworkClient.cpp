@@ -151,7 +151,7 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                     case PacketType::INVENTORY_SYNC:{
                         std::optional<Inventory> inventory = decodeInventorySyncPacket(data, size);
                         if (inventory.has_value()) {
-                            std::cout << "Inventory sync received for player.\n";
+                            
                             onInventorySyncReceived(inventory.value());
                             
                         } else {
