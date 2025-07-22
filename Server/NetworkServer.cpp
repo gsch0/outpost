@@ -54,6 +54,24 @@ void NetworkServer::broadcast(const std::vector<uint8_t>& data, enet_uint8 chann
         enet_peer_send(pair.first, channel, enet_packet_create(data.data(), data.size(), flags));
     }
 }
+void NetworkServer::sendToPlayer(uint8_t playerId, const std::vector<uint8_t>& data) {
+    auto it = playersById.find(playerId);
+    std::cout << "Players IDs in playersById: ";
+    for (const auto& [id, info] : playersById) {
+        std::cout << id << " ";
+    }
+    if (it != playersById.end()) {
+        ENetPeer* peer = it->second.peer;
+        if (peer) {
+            ENetPacket* enetPacket = enet_packet_create(data.data(), data.size(), ENET_PACKET_FLAG_RELIABLE);
+            enet_peer_send(peer, 0, enetPacket);
+        } else {
+            std::cerr << "Peer not found for player ID: " << static_cast<int>(playerId) << "\n";
+        }
+    } else {
+        std::cerr << "Player ID not found: " << static_cast<int>(playerId) << "\n";
+    }
+}
 
 void NetworkServer::sendMap(const std::vector<uint8_t>& serializedMapData) {
     auto packet = createMapDataPacket(serializedMapData);
@@ -74,6 +92,7 @@ void NetworkServer::handleConnect(ENetPeer* peer) {
     info.peer = peer;
     info.inventory= Inventory(); // Initialize inventory for the new player
     connectedPlayers[peer] = info;
+    playersById[info.id] = info;
 
     auto packetData = createIdPacket(info.id);
     ENetPacket* packet = enet_packet_create(packetData.data(), packetData.size(), ENET_PACKET_FLAG_RELIABLE);
@@ -93,21 +112,30 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
 
             auto packet = createStartGamePacket(connectedPlayers.size());  
             broadcast(packet);
+
+            
+            
             std::cout<<"GAME START"<<std::endl;
             std::cout << "Nombre de joueurs connectés : " << nextPlayerId << "\n";
             for(int i = 1; i < nextPlayerId-1; ++i) {
+                
+
                 auto pos = getPlayerPositionById(i, connectedPlayers);
                 if (pos.has_value()) {
                     
                     auto positionPacket = createPositionPacket(static_cast<uint8_t>(i), pos.value());
                     
                     broadcast(positionPacket);
+
+                    
+
                     
                 }
             }
             onGameStart();
             
-            
+            auto inventoryPacket = createInventorySyncPacket(connectedPlayers[peer].inventory);
+            broadcast(inventoryPacket);
             break;
         }
         case PacketType::Movement:{
@@ -139,6 +167,23 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
             }
             break;
         }
+        case PacketType::Collect: {
+            auto result = decodeCollectPacket(data, size);
+            if (result) {
+                uint8_t playerId = result->first;
+                sf::Vector2i tilePos = sf::Vector2i(result->second.x, result->second.y);
+
+                // Vérifie si la tuile est valide
+                
+
+                // Appelle le callback pour déléguer la logique à `Game`
+                if (onCollectReceived) {
+                    onCollectReceived(playerId, tilePos);
+                }
+            }
+            break;
+        }
+
         default:{
             std::cout << ">> Paquet inconnu reçu (type: " << static_cast<int>(type) << ")\n";
             break;
@@ -146,6 +191,15 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
     }
 
     enet_packet_destroy(packet);
+}
+
+PlayerInfo& NetworkServer::getPlayerInfo(uint8_t playerId) {
+    for (auto& [peer, player] : connectedPlayers) {
+        if (player.id == playerId) {
+            return player;
+        }
+    }
+    throw std::runtime_error("Player not found");
 }
 
 void NetworkServer::handleDisconnect(ENetPeer* peer) {

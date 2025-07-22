@@ -29,6 +29,32 @@ void GameScreen::handleEvent(sf::Event& event) {
             inventoryOpen = !inventoryOpen; // Toggle l'état de l'inventaire
             std::cout << (inventoryOpen ? "Inventory opened" : "Inventory closed") << std::endl;
         }
+    }else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left) {
+        sf::Vector2f clickPos = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+        handleClick(clickPos);
+    }
+}
+
+void GameScreen::handleClick(const sf::Vector2f& clickPos) {
+    // Convertit la position du clic en coordonnées de tuile
+    auto tile = IsoUtils::getTilePosition(clickPos);
+    auto& map = clientMap.getMap();  // Récupère la référence à la carte actuelle
+
+    // Vérifie si la tuile est hors des limites de la carte
+    if (tile.x < 0 || tile.x >= map[0].size() || tile.y < 0 || tile.y >= map.size()) {
+        std::cout << "Clique hors map\n";
+        return;
+    }
+
+    // Récupère le type de la tuile
+    auto tileType = map[tile.y][tile.x].getTopTile()->type;
+
+    // Affiche le type de la tuile
+    
+    if (static_cast<int>(tileType) != 0){
+        std::cout << "Tuile cliquée: (" << tile.x << ", " << tile.y << "), type: " << static_cast<int>(tileType) << "\n";
+        auto collectpacket = createCollectPacket(id,static_cast<TileType>(tileType),tile);
+        client->sendReliable(collectpacket);
     }
 }
 
@@ -60,9 +86,11 @@ void GameScreen::update() {
 }
 
 void GameScreen::ShowInventory() {
+    const Inventory& inventory = localPlayer->getInventory();
+    
     sf::RectangleShape inventoryBox(sf::Vector2f(window.getSize().x, window.getSize().y));
     inventoryBox.setFillColor(sf::Color(50, 50, 50, 200)); // Couleur semi-transparente
-    inventoryBox.setPosition(0.f, 0.f); // Fond plein écran
+    inventoryBox.setPosition(0.f, 0.f);
     window.draw(inventoryBox);
 
     const int columns = 8;
@@ -77,19 +105,44 @@ void GameScreen::ShowInventory() {
     float startX = (window.getSize().x - totalWidth) / 2.f;
     float startY = (window.getSize().y - totalHeight) / 2.f;
 
+    const std::vector<Item>& items = inventory.getItems();
+
+    
+
+    size_t itemIndex = 0;
     for (int j = 0; j < rows; ++j) {
         for (int i = 0; i < columns; ++i) {
+            sf::Vector2f pos(startX + i * slotSpacing, startY + j * slotSpacing);
+
+            // Dessiner la case
             sf::RectangleShape itemBox(sf::Vector2f(slotSize, slotSize));
-            itemBox.setPosition(startX + i * slotSpacing, startY + j * slotSpacing);
+            itemBox.setPosition(pos);
             itemBox.setFillColor(sf::Color::Black);
             itemBox.setOutlineColor(sf::Color(150, 150, 150));
             itemBox.setOutlineThickness(2.f);
             window.draw(itemBox);
+
+            // Si un item est présent, l'afficher
+            if (itemIndex < items.size() && items[itemIndex].quantity > 0) {
+                const Item& item = items[itemIndex];
+
+                // Afficher le nom de l'objet (ou un id)
+                sf::Text itemText;
+                itemText.setFont(font);
+                itemText.setCharacterSize(12);
+                itemText.setFillColor(sf::Color::White);
+                itemText.setString(getItemNameFromId(item.id) + " x" + std::to_string(item.quantity));
+                itemText.setPosition(pos.x + 4.f, pos.y + 4.f);
+                window.draw(itemText);
+
+                // TODO: Si tu as une icône, tu peux dessiner un sprite ici
+            }
+
+            ++itemIndex;
         }
     }
-
-    // Tu peux ensuite afficher les objets ici par-dessus
 }
+
 
 void GameScreen::render() {
     
@@ -129,7 +182,7 @@ void GameScreen::updatePlayerPosition(int playerId, const sf::Vector2f& position
     for (auto& player : remotePlayers) {
         
         if (player.getId() == playerId) {
-            std::cout << "Updating position for player ID: " << playerId << "\n";
+            // std::cout << "Updating position for player ID: " << playerId << "\n";
             sf::Vector2f oldPos = player.getPosition();
             player.setPositionLerp(position);
 

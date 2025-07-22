@@ -29,6 +29,7 @@ public:
     GamePhase getPhase() const;
     ServerMap& getMap() { return serverMap; }
     const ServerMap& getMap() const { return serverMap; }
+    void handleCollect(uint8_t playerId, sf::Vector2i tilePos);
    
 private:
     void switchPhase();

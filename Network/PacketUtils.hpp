@@ -11,6 +11,10 @@
 #include <cstring>
 #include <SFML/Graphics.hpp>
 #include "Inventory.hpp"
+#include <tuple>
+#include "MapData.hpp"
+#include <string>
+
 enum class PacketType : uint8_t {
     Unknown =0,
     IdPacket = 1,
@@ -21,7 +25,9 @@ enum class PacketType : uint8_t {
     Map =6,
     PlayerPosition =7,
     INVENTORY_SYNC = 8,
-    InventoryAction = 9,
+    Collect =9,
+    InventoryAction = 10,
+    MapUpdate = 11,
     // ...
 };
 
@@ -46,3 +52,9 @@ std::optional<std::pair<uint8_t, sf::Vector2f>> decodePositionPacket(const uint8
 
 std::vector<uint8_t> createInventorySyncPacket(const Inventory& inventory);
 std::optional<Inventory> decodeInventorySyncPacket(const uint8_t* data, size_t size);
+
+std::vector<uint8_t> createCollectPacket(uint8_t playerId,TileType type, const sf::Vector2i& tile);
+std::optional<std::pair<uint8_t, sf::Vector2f>> decodeCollectPacket(const uint8_t* data, size_t size);
+
+std::vector<uint8_t> createMapUpdatePacket(uint8_t x, uint8_t y, const Cell& cell);
+std::optional<std::tuple<uint8_t, uint8_t, Cell>> decodeMapUpdatePacket(const uint8_t* data, size_t size);

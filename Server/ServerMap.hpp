@@ -17,7 +17,7 @@ class ServerMap{
         void printMap(const std::vector<std::vector<Cell>>& map);
         void placeCluster(int x, int y, int width, int height, TileType type);
         const std::vector<std::vector<Cell>>& getMap() const;
-        const Cell& getCell(int x, int y) const;
+        Cell& getCell(int x, int y);
         void placeTile(int x, int y, const Tile& tile);
         std::vector<uint8_t> serialize() const;
     private:

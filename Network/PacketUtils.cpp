@@ -194,25 +194,83 @@ std::vector<uint8_t> createInventorySyncPacket(const Inventory& inventory) {
 }
 
 std::optional<Inventory> decodeInventorySyncPacket(const uint8_t* data, size_t size) {
-    if (size < 2) return std::nullopt; // Besoin de type + taille de l'inventaire
+    if (size < 2) return std::nullopt;
 
     if (data[0] != static_cast<uint8_t>(PacketType::INVENTORY_SYNC)) return std::nullopt;
 
     uint8_t inventorySize = data[1];
-    Inventory inventory;
+    size_t expectedSize = 2 + inventorySize * 2;
+    if (size < expectedSize) return std::nullopt;  // Vérification taille minimale attendue
 
+    Inventory inventory;
     size_t index = 2;
     for (uint8_t i = 0; i < inventorySize; ++i) {
-        if (index >= size) return std::nullopt; // Sécurité
         uint8_t itemId = data[index++];
-        if (itemId == 0) {
-            inventory.addItem(Item()); // Slot vide
-        } else {
-            if (index >= size) return std::nullopt; // Sécurité
-            uint8_t quantity = data[index++];
-            inventory.addItem(Item(itemId, quantity));
-        }
+        uint8_t quantity = data[index++];
+        inventory.addItem(Item(itemId, quantity));
     }
 
     return inventory;
+}
+
+
+std::vector<uint8_t> createCollectPacket(uint8_t playerId,TileType type, const sf::Vector2i& tile) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::Collect));
+    packet.push_back(playerId);
+    packet.push_back(static_cast<uint8_t>(type));
+    packet.push_back(static_cast<uint8_t>(tile.x));
+    packet.push_back(static_cast<uint8_t>(tile.y));
+    return packet;
+}
+
+std::optional<std::pair<uint8_t, sf::Vector2f>> decodeCollectPacket(const uint8_t* data, size_t size) {
+    if (size < 1 + 1 + 1 + 2) return std::nullopt; // Besoin de type + playerId + tileType + x + y
+
+    if (data[0] != static_cast<uint8_t>(PacketType::Collect)) return std::nullopt;
+
+    uint8_t playerId = data[1];
+    TileType tileType = static_cast<TileType>(data[2]);
+    sf::Vector2i tile;
+    tile.x = data[3];
+    tile.y = data[4];
+
+    return std::make_pair(playerId, sf::Vector2f(tile));
+}
+
+std::vector<uint8_t> createMapUpdatePacket(uint8_t x, uint8_t y, const Cell& cell) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::MapUpdate)); // Type du paquet
+    packet.push_back(x);  // Position X
+    packet.push_back(y);  // Position Y
+
+    packet.push_back(static_cast<uint8_t>(cell.tiles.size())); // Nombre de tuiles
+
+    for (const Tile& tile : cell.tiles) {
+        packet.push_back(static_cast<uint8_t>(tile.type)); // Ajoute le type de chaque tuile
+    }
+
+    return packet;
+}
+
+std::optional<std::tuple<uint8_t, uint8_t, Cell>> decodeMapUpdatePacket(const uint8_t* data, size_t size) {
+    if (size < 4) return std::nullopt; // type + x + y + nbTuiles
+
+    if (data[0] != static_cast<uint8_t>(PacketType::MapUpdate)) return std::nullopt;
+
+    uint8_t x = data[1];
+    uint8_t y = data[2];
+    uint8_t numTiles = data[3];
+
+    if (size < 4 + numTiles) return std::nullopt; // Vérifie qu'il y a assez de données
+
+    Cell cell;
+    for (size_t i = 0; i < numTiles; ++i) {
+        Tile tile;
+        tile.type = data[4 + i];
+        tile.isWalkable = isWalkableFromType(tile.type);
+        cell.tiles.push_back(tile);
+    }
+
+    return std::make_tuple(x, y, cell);
 }

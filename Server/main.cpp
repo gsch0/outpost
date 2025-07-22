@@ -18,6 +18,13 @@ int main() {
        
         
     };
+
+    server.onCollectReceived = [&](uint8_t playerId, sf::Vector2i tilePos) {
+    if (game) {
+            game->handleCollect(playerId, tilePos);
+        }
+    };
+
     while (true) {
         server.pollEvents();
         if (game){

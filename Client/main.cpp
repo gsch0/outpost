@@ -20,7 +20,7 @@ int main() {
     GameScreen* gameScreen = nullptr;
 
     NetworkClient networkClient;
-    
+    std::optional<Inventory> pendingInventory;
     int nbPlayer =0;
     //CALLBACK
     networkClient.onIdReceived = [&](int id) {
@@ -49,6 +49,20 @@ int main() {
         }
     };
 
+    networkClient.onInventorySyncReceived = [&](const Inventory& inventory) {
+        if (gameScreen) {
+            gameScreen->getLocalPlayer()->setInventory(inventory);
+            gameScreen->getLocalPlayer()->getInventory().printInventory();
+        } else {
+            pendingInventory = inventory;
+        }
+    };
+    networkClient.onUpdateMapReceived = [&](const std::tuple<uint8_t, uint8_t, Cell>& update) {
+        if (gameScreen) {
+            auto [x, y, updatedCell] = update;
+            gameScreen->getClientMap().getMap()[y][x] = updatedCell;
+        }
+    };
     while (window.isOpen()) {
         sf::Event event;
         while (window.pollEvent(event)) {
@@ -92,9 +106,15 @@ int main() {
             int id = lobbyScreen->getId();
             delete lobbyScreen;
             gameScreen = new GameScreen(window, networkRunning, currentState, &networkClient, id);
+
             if (networkClient.pendingMap) {
                 gameScreen->loadMap(networkClient.pendingMap.value());
                 networkClient.pendingMap.reset();
+            }
+
+            if (pendingInventory) {
+                gameScreen->getLocalPlayer()->setInventory(pendingInventory.value());
+                pendingInventory.reset();
             }
             gameScreen->fillRemotedPlayer(nbPlayer);
         }

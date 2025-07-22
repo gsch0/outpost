@@ -12,6 +12,7 @@
 #include "Player.hpp"
 #include "ClientMap.hpp"
 #include <optional>
+#include "../Network/Inventory.hpp"
 // struct PlayerInfo {
 //     Player player;
 // };
@@ -30,6 +31,13 @@ public:
     void updatePlayerPosition(int id, const sf::Vector2f& position);
     void initPlayer(const sf::Vector2f& spawnPosition);
     void ShowInventory();
+    void handleClick(const sf::Vector2f& clickPos);
+    std::optional<Player>& getLocalPlayer() {
+        return localPlayer;
+    }
+    ClientMap& getClientMap() {
+        return clientMap;
+    }
 private:
     sf::RenderWindow& window;
     bool inventoryOpen = false;

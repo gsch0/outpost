@@ -33,6 +33,38 @@ GamePhase Game::getPhase() const {
     return currentPhase;
 }
 
+
+void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos) {
+    auto& map = getMap();
+    Cell& cell = map.getCell(tilePos.x, tilePos.y);
+    const Tile* topTile = cell.getTopTile();
+
+    // if (!topTile || !topTile->isCollectable()) {
+    //     std::cout << "Tuile non collectable : (" << tilePos.x << ", " << tilePos.y << ")\n";
+    //     return;
+    // }
+
+    // Ajoute l'objet à l'inventaire du joueur
+    auto& playerInfo = server->getPlayerInfo(playerId);
+    Item newItem(static_cast<uint8_t>(topTile->type),1);
+    playerInfo.inventory.addItem(newItem);
+    playerInfo.inventory.printInventory();
+
+    // Retire l'objet de la carte
+    cell.removeTopTileIfNotGround();
+    map.showMap();
+    std::cout << "Collecte réussie par le joueur " << static_cast<uint8_t>(playerId) 
+              << " à la position (" << tilePos.x << ", " << tilePos.y << ")\n";
+
+    // Synchronise l'inventaire avec tous les clients
+    auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);
+    server->broadcast(inventoryPacket);
+
+    // Optionnel : Synchroniser la carte avec les autres clients
+    auto mapUpdatePacket = createMapUpdatePacket(tilePos.x, tilePos.y, cell);
+    server->sendToPlayer(playerId,mapUpdatePacket);
+}
+
 void Game::switchPhase() {
     if (currentPhase == GamePhase::Day) {
         currentPhase = GamePhase::Night;

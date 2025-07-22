@@ -11,7 +11,7 @@ struct Cell {
 
     const Tile* getTopTile() const {
         if (tiles.empty()) return nullptr;
-        return &tiles.back(); // dernier = plus haut dans la pile
+        return &tiles.back();
     }
 
     void clear() {
@@ -20,11 +20,24 @@ struct Cell {
 
     bool isWalkable() const {
         for (const auto& tile : tiles) {
-            if (!tile.isWalkable) {
-                // std::cout << "Cell is not walkable\n";
-                return false;
-            }
+            if (!tile.isWalkable) return false;
         }
         return true;
+    }
+
+    void removeTopTileIfNotGround() {
+        if (!tiles.empty()) {
+            const Tile& top = tiles.back();
+            TileType type = static_cast<TileType>(top.type);
+            if (type != TileType::Grass) {
+                tiles.pop_back();
+            }
+        }
+    }
+
+    bool isTopTileCollectable() const {
+        const Tile* top = getTopTile();
+        if (!top) return false;
+        return top->isCollectable();
     }
 };

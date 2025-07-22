@@ -7,7 +7,7 @@
 #include <cmath>
 #include "Constant.hpp"
 #include "IsoUtils.hpp"
-
+#include "../Network/Inventory.hpp"
 class Player {
 public:
     Player(int id, sf::Vector2f position);
@@ -26,8 +26,12 @@ public:
     void setMoves(const std::vector<MoveType>& newMoves);
     
     bool isColliding(sf::Vector2f nextPos, const ClientMap& map);
+    void setInventory(const Inventory& inventory);
+    const Inventory& getInventory() const {
+        return inventory;
+    }
 private:
-    
+    Inventory inventory;
     sf::Vector2f targetPosition; // Position cible pour l'interpolation
     int id;
     std::vector<MoveType> moves;

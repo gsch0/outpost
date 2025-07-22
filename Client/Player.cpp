@@ -209,3 +209,10 @@ void Player::handleInput(const ClientMap& map,sf::RenderWindow& window) {
     }
     
 }
+
+
+void Player::setInventory(const Inventory& inventory) {
+    // Met à jour l'inventaire du joueur
+    this->inventory = inventory;
+    std::cout << "SYNC INV" << id << "\n";
+}

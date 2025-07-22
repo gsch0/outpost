@@ -139,8 +139,8 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         std::optional<std::pair<uint8_t, sf::Vector2f>> position = decodePositionPacket(data, size);
                         
                         if (position.has_value()) {
-                            std::cout << "Player ID: " << static_cast<int>(position->first) 
-                                      << ", Position: (" << position->second.x << ", " << position->second.y << ")\n";
+                            // std::cout << "Player ID: " << static_cast<int>(position->first) 
+                            //           << ", Position: (" << position->second.x << ", " << position->second.y << ")\n";
                             onPositionReceived(static_cast<int>(position->first),position->second);    
                         } else {
                             std::cout << "Erreur décodage Position" << std::endl;
@@ -148,6 +148,27 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
 
                         break;
                     }  
+                    case PacketType::INVENTORY_SYNC:{
+                        std::optional<Inventory> inventory = decodeInventorySyncPacket(data, size);
+                        if (inventory.has_value()) {
+                            std::cout << "Inventory sync received for player.\n";
+                            onInventorySyncReceived(inventory.value());
+                            
+                        } else {
+                            std::cout << "Erreur décodage INVENTORY_SYNC" << std::endl;
+                        }
+                        break;
+                    }
+                    case PacketType::MapUpdate:{
+                        auto decoded = decodeMapUpdatePacket(data, size);
+                        if (decoded) {
+                            
+                            auto [x, y, updatedCell] = *decoded;
+                            onUpdateMapReceived(std::make_tuple(x, y, updatedCell));
+                          
+                        }
+                        break;
+                    }
                     default: {
                         std::string message(reinterpret_cast<const char*>(data), size);
                         std::cout << "Message reçu: " << message << std::endl;

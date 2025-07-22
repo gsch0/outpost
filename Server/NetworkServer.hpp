@@ -22,10 +22,13 @@ public:
 
     bool start(uint16_t port = 1234);
     void pollEvents();
+    void sendToPlayer(uint8_t playerId, const std::vector<uint8_t>& data);
     void broadcast(const std::vector<uint8_t>& data, enet_uint8 channel = 0, enet_uint32 flags = ENET_PACKET_FLAG_RELIABLE);
     std::function<void()> onGameStart;
+    std::function<void(uint8_t playerId, sf::Vector2i tilePos)> onCollectReceived;
     void stop();
     void sendMap(const std::vector<uint8_t>& serializedMapData) ;
+    PlayerInfo& getPlayerInfo(uint8_t playerId);
 
 private:
     ENetHost* server = nullptr;

@@ -96,7 +96,7 @@ void ServerMap::placeTile(int x, int y, const Tile& tile) {
         cell.addTile(tile);
     }
 }
-const Cell& ServerMap::getCell(int x, int y) const {
+Cell& ServerMap::getCell(int x, int y){
     return map[y][x];
 }
 

@@ -1,11 +1,16 @@
 #pragma once
 #include <vector>
 #include <cstdint>
+#include <iostream>
+#include <string>
+#include "MapData.hpp"
 
+
+std::string getItemNameFromId(uint8_t id);
 struct Item {
     uint8_t id = 0;
     uint8_t quantity = 0;
-
+    std::string name;
     Item();
     Item(uint8_t id, uint8_t quantity);
 };
@@ -19,4 +24,6 @@ public:
     size_t getSize() const;
     const std::vector<Item>& getItems() const;
     const Item& getItem(size_t index) const;
+    void printInventory() const;
 };
+

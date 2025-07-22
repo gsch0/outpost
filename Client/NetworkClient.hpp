@@ -12,6 +12,7 @@
 #include <mutex>
 #include <queue>
 #include <optional>
+#include "../Network/Inventory.hpp"
 
 class NetworkClient {
 public:
@@ -20,9 +21,13 @@ public:
     std::function<void(int)> onIdReceived;
     std::function<void(int)> onStartGameReceived;
     
+
     std::optional<std::vector<std::vector<Cell>>> pendingMap;
     std::function<void(std::vector<std::vector<Cell>>&)> onMapReceived;
     std::function<void(int id,const sf::Vector2f position)> onPositionReceived;
+    std::function<void(const Inventory& inventory)> onInventorySyncReceived;
+    std::function<void(const std::tuple<uint8_t, uint8_t, Cell>&)> onUpdateMapReceived;
+    std::optional<Inventory> pendingInventory;
     
     bool start(const std::string& ip);
     void stop();
