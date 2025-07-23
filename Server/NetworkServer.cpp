@@ -190,7 +190,8 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
                 ItemId craftedItem = result->second;
                 std::cout << "Craft request from player ID: " << static_cast<int>(playerId)
                         << ", wants to craft item ID: " << static_cast<int>(craftedItem) << std::endl;
-
+                
+                onCraftReceived(playerId, craftedItem);    
                 // Tu peux ici ajouter la logique pour vérifier si le joueur a les bons ingrédients,
                 // et mettre à jour son inventaire en conséquence.
             }

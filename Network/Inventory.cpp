@@ -1,7 +1,9 @@
 #include "Inventory.hpp"
 
-Item::Item() : id(0), quantity(0) {}
-Item::Item(uint8_t id, uint8_t quantity) : id(id), quantity(quantity) {}
+Item::Item() : id(0), quantity(0), name("") {}
+
+Item::Item(uint8_t id, uint8_t quantity)
+    : id(id), quantity(quantity) {}
 
 void Inventory::addItem(const Item& item) {
     for (auto& it : items) {
@@ -40,6 +42,58 @@ void Inventory::printInventory() const {
           << ", Quantity: " << static_cast<int>(item.quantity) <<  '\n';
     }
 }
+bool Inventory::hasItem(ItemId id, uint8_t quantity) const {
+    for (const auto& item : items) {
+        if (item.id == static_cast<uint8_t>(id) && item.quantity >= quantity) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void Inventory::removeItem(ItemId id, uint8_t quantity) {
+    for (auto& item : items) {
+        if (item.id == static_cast<uint8_t>(id)) {
+            if (item.quantity >= quantity) {
+                item.quantity -= quantity;
+                if (item.quantity == 0) {
+                    // Supprime les items à quantité 0
+                    items.erase(std::remove_if(items.begin(), items.end(), [&](const Item& i) {
+                        return i.id == static_cast<uint8_t>(id) && i.quantity == 0;
+                    }), items.end());
+                }
+            }
+            break;
+        }
+    }
+}
+
+
+bool Inventory::canCraft(ItemId itemId) const {
+    for (const auto& recipe : allRecipes) {
+        if (recipe.result == itemId) {
+            for (const auto& ingredient : recipe.ingredients) {
+                if (!hasItem(ingredient.first, ingredient.second)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+void Inventory::removeIngredientsForCraft(ItemId itemId) {
+    for (const auto& recipe : allRecipes) {
+        if (recipe.result == itemId) {
+            for (const auto& ingredient : recipe.ingredients) {
+                removeItem(ingredient.first, ingredient.second);
+            }
+            return;
+        }
+    }
+}
+
 
 std::string getItemNameFromId(uint8_t id) {
     switch (static_cast<TileType>(id)) {

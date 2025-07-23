@@ -123,7 +123,7 @@ void GameScreen::ShowInventory() {
         // Résultat
         sf::Sprite resultSprite;
         resultSprite.setTexture(itemTexture);
-
+        
         switch (static_cast<int>(recipe.result)) {
             case 2:
                 resultSprite.setTextureRect({0 * 48, 0 * 48, 48, 48});
@@ -249,6 +249,9 @@ void GameScreen::ShowInventory() {
                         break;
                     case 3:
                         itemSprite.setTextureRect({1* 48, 0 * 48, 48, 48 });
+                        break;
+                    case 4:
+                        itemSprite.setTextureRect({0 * 48, 1 * 48, 48, 48});
                         break;
                 
                 }

@@ -8,6 +8,7 @@
 #include "ServerMap.hpp"
 #include "NetworkServer.hpp"
 #include <random>
+#include "../Network/ItemId.hpp"
 enum class GamePhase {
     Day,
     Night
@@ -31,6 +32,7 @@ public:
     ServerMap& getMap() { return serverMap; }
     const ServerMap& getMap() const { return serverMap; }
     void handleCollect(uint8_t playerId, sf::Vector2i tilePos);
+    void handleCraft(uint8_t playerId, ItemId craftedItem);
    
 private:
     void switchPhase();

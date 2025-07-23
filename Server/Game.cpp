@@ -66,6 +66,30 @@ void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos) {
     server->broadcast(mapUpdatePacket);
 }
 
+void Game::handleCraft(uint8_t playerId, ItemId craftedItem) {
+   
+    std::cout<<"CRAFFFFFFFFF";
+    auto& playerInfo = server->getPlayerInfo(playerId);
+    if (playerInfo.inventory.canCraft(craftedItem)) {
+        // Retire les ingrédients nécessaires de l'inventaire
+        playerInfo.inventory.removeIngredientsForCraft(craftedItem);
+        // Ajoute l'objet crafté à l'inventaire
+        
+        playerInfo.inventory.addItem(Item(static_cast<uint8_t>(craftedItem),static_cast<uint8_t>(1) ));
+        playerInfo.inventory.printInventory();
+        // Synchronise l'inventaire avec tous les clients
+        auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);
+        server->sendToPlayer(playerId, inventoryPacket);
+        
+        // Optionnel : Informer les autres joueurs du craft
+        std::cout << "Player " << static_cast<int>(playerId) << " crafted item " << static_cast<int>(craftedItem) << ".\n";
+    } else {
+        std::cout << "Player " << static_cast<int>(playerId) << " tried to craft item " << static_cast<int>(craftedItem) 
+                  << " but does not have the required ingredients.\n";
+    }
+}
+
+
 void Game::switchPhase() {
     if (currentPhase == GamePhase::Day) {
         currentPhase = GamePhase::Night;
