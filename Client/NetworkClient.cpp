@@ -121,11 +121,15 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         break;
                     }  
                     case PacketType::Map:{
-                        std::cout << "Setting map data in Packet.\n";
+                        std::cout << "Map data received in Packet.\n";
                         std::vector<uint8_t> buffer(data, data + size);
-
+                        // for(const auto& byte : buffer) {
+                        //     std::cout << static_cast<int>(byte) << " ";
+                        // }
+                        std::vector<std::vector<Cell>> mapData = decodeMapDataPacket(buffer);
                         
-                        std::vector<std::vector<Cell>>  mapData = decodeMapPacket(buffer);
+                        
+                        
                         if (!mapData.empty()) {
                             onMapReceived(mapData);
                         } else {
@@ -164,6 +168,11 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         if (decoded) {
                             
                             auto [x, y, updatedCell] = *decoded;
+                            // for(const auto& tile : updatedCell.tiles) {
+                            //     std::cout << "Tile type: " << static_cast<int>(tile.type) 
+                            //               << ", Walkable: " << tile.isWalkable 
+                            //               << ", HP: " << tile.hp << "\n";
+                            // }
                             onUpdateMapReceived(std::make_tuple(x, y, updatedCell));
                           
                         }

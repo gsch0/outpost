@@ -37,9 +37,10 @@ public:
     void updatePlayerPosition(int id, const sf::Vector2f& position);
     void initPlayer(const sf::Vector2f& spawnPosition);
     void ShowInventory();
-    void handleClick(const sf::Vector2f& clickPos);
+    void handleClick(const sf::Vector2f& clickPos,bool isRightClick = false);
     void assignItemToHotbar(int hotbarIndex, size_t inventoryIndex);
     void renderHotbar();
+    void showCraftingTable();
     int getHotbarSlotIndexAtPosition(const sf::Vector2f& pos) const;
     
     std::optional<Item> getClickedItem(
@@ -84,7 +85,7 @@ private:
     bool isDragging = false;
     Item itemSelectitem;
     float slotSize = 48.f;
-
+    bool craftingTableOpen = false;
     sf::Clock dragDropCooldownClock;
     float dragDropCooldown = 0.2f; 
 };

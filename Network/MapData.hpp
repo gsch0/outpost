@@ -14,9 +14,10 @@ enum class TileType : uint8_t {
 struct Tile {
     uint8_t type;
     bool isWalkable;
+    uint16_t hp; // Position X de la tuile
 
-    Tile() : type(0), isWalkable(true) {}
-    Tile(TileType t, bool walkable) : type(static_cast<uint8_t>(t)), isWalkable(walkable) {}
+    Tile() : type(0), isWalkable(true),hp(65535) {}
+    Tile(TileType t, bool walkable, uint16_t hp = 	65535) : type(static_cast<uint8_t>(t)), isWalkable(walkable),hp(static_cast<uint16_t>(hp)) {}
     bool isCollectable() const {
         TileType t = static_cast<TileType>(type);
         return t == TileType::Tree || t == TileType::Rock;

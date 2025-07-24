@@ -31,7 +31,7 @@ public:
     GamePhase getPhase() const;
     ServerMap& getMap() { return serverMap; }
     const ServerMap& getMap() const { return serverMap; }
-    void handleCollect(uint8_t playerId, sf::Vector2i tilePos);
+    void handleCollect(uint8_t playerId, sf::Vector2i tilePos,uint8_t itemId,ItemCategory categoryItem);
     void handleCraft(uint8_t playerId, ItemId craftedItem);
     void handlePlaceTile(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId);
    

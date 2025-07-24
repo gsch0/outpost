@@ -14,7 +14,7 @@ ServerMap::ServerMap(): gen(std::random_device{}()),
 void ServerMap::placeCluster(int x, int y, int width, int height, TileType type) {
     
 
-    placeTile(x, y, Tile(type, false));
+    placeTile(x, y, Tile(type, false,100));
 
     auto isGrass = [&](int cx, int cy) -> bool {
         if (cy < 0 || cy >= map.size() || cx < 0 || cx >= map[cy].size())
@@ -24,21 +24,21 @@ void ServerMap::placeCluster(int x, int y, int width, int height, TileType type)
     };
 
     if (distribPropagate(gen) == 1 && isGrass(x, y - 1))
-        placeTile(x, y - 1, Tile(type, false));
+        placeTile(x, y - 1, Tile(type, false,100));
     if (distribPropagate(gen) == 1 && isGrass(x, y + 1))
-        placeTile(x, y + 1, Tile(type, false));
+        placeTile(x, y + 1, Tile(type, false,100));
     if (distribPropagate(gen) == 1 && isGrass(x - 1, y))
-        placeTile(x - 1, y, Tile(type, false));
+        placeTile(x - 1, y, Tile(type, false,100));
     if (distribPropagate(gen) == 1 && isGrass(x + 1, y))
-        placeTile(x + 1, y, Tile(type, false));
+        placeTile(x + 1, y, Tile(type, false,100));
     if (distribPropagate(gen) == 1 && isGrass(x - 1, y - 1))
-        placeTile(x - 1, y - 1, Tile(type, false));
+        placeTile(x - 1, y - 1, Tile(type, false,100));
     if (distribPropagate(gen) == 1 && isGrass(x + 1, y - 1))
-        placeTile(x + 1, y - 1, Tile(type, false));
+        placeTile(x + 1, y - 1, Tile(type, false,100));
     if (distribPropagate(gen) == 1 && isGrass(x - 1, y + 1))
-        placeTile(x - 1, y + 1, Tile(type, false));
+        placeTile(x - 1, y + 1, Tile(type, false,100));
     if (distribPropagate(gen) == 1 && isGrass(x + 1, y + 1))
-        placeTile(x + 1, y + 1,Tile(type, false));
+        placeTile(x + 1, y + 1,Tile(type, false,100));
 }
 
 
@@ -119,22 +119,4 @@ const std::vector<std::vector<Cell>>& ServerMap::getMap() const {
     return map;
 }
 
-std::vector<uint8_t> ServerMap::serialize() const {
-    std::vector<uint8_t> data;
-    uint8_t height = static_cast<uint8_t>(map.size());
-    uint8_t width = height > 0 ? static_cast<uint8_t>(map[0].size()) : 0;
 
-    data.push_back(width);
-    data.push_back(height);
-
-    for (const auto& row : map) {
-        for (const auto& cell : row) {
-            uint8_t numTiles = static_cast<uint8_t>(cell.tiles.size());
-            data.push_back(numTiles);
-            for (const Tile& tile : cell.tiles) {
-                data.push_back(tile.type);
-            }
-        }
-    }
-    return data;
-}

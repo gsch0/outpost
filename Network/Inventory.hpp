@@ -17,9 +17,11 @@ std::string getItemNameFromId(uint8_t id);
 
 enum class ItemCategory {
     None,
-    Resource,
-    Block,
-    Tool,
+    Resource =1,
+    Block = 2,
+    Tool = 3,
+    Axe = 4,
+    Pickaxe = 5,
     Consumable
 };
 ItemCategory getItemCategoryFromId(uint8_t id);
@@ -32,6 +34,7 @@ struct Item {
     Item();
     Item(uint8_t id, uint8_t quantity, ItemCategory category = ItemCategory::None);
 };
+
 
 class Inventory {
 private:

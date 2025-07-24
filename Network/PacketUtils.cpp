@@ -110,13 +110,94 @@ void printMapDataPacket(const std::vector<uint8_t>& packet) {
 }
 
 
-std::vector<uint8_t> createMapDataPacket(const std::vector<uint8_t>& serializedMap) {
+std::vector<uint8_t> createMapdataPacket(const std::vector<std::vector<Cell>>& map) {
     std::vector<uint8_t> packet;
-    packet.push_back(static_cast<uint8_t>(PacketType::Map)); // Identifiant du paquet
-    packet.insert(packet.end(), serializedMap.begin(), serializedMap.end());
-     // Affiche les données du paquet pour le débogage
-    // printMapDataPacket(packet);
+    if (map.empty() || map[0].empty()) return packet;
+   
+    packet.push_back(static_cast<uint8_t>(PacketType::Map));//type
+    packet.push_back(static_cast<uint8_t>(map.size()));//height
+    packet.push_back(static_cast<uint8_t>(map[0].size()));//width
+    for (const auto& row : map) {
+        for (const auto& cell : row) {
+            uint8_t numTiles = static_cast<uint8_t>(cell.tiles.size());
+            packet.push_back(numTiles); // Nombre de tuiles dans la cellule
+
+            for (const Tile& tile : cell.tiles) {
+                packet.push_back(tile.type); // Type de tuile
+                packet.push_back(tile.isWalkable ? 1 : 0); // Walkable
+                packet.push_back(static_cast<uint8_t>(tile.hp & 0xFF)); // HP (octet bas)
+                packet.push_back(static_cast<uint8_t>((tile.hp >> 8) & 0xFF)); // HP (octet haut)
+                uint8_t hpLow = static_cast<uint8_t>(tile.hp & 0xFF);
+                uint8_t hpHigh = static_cast<uint8_t>((tile.hp >> 8) & 0xFF);
+
+                // std::cout << "Tile type: " << static_cast<int>(tile.type)
+                //         << ", Walkable: " << (tile.isWalkable ? 1 : 0)
+                //         << ", HP (low): " << static_cast<int>(hpLow)
+                //         << ", HP (high): " << static_cast<int>(hpHigh)
+                //         << ", HP (full): " << tile.hp << "\n";
+            }
+        }
+    }
+
+    
+
     return packet;
+}
+
+std::vector<std::vector<Cell>> decodeMapDataPacket(const std::vector<uint8_t>& packet) {
+    std::vector<std::vector<Cell>> map;
+
+    if (packet.empty() || packet[0] != static_cast<uint8_t>(PacketType::Map)) {
+        std::cerr << "Invalid or empty packet.\n";
+        return map;
+    }
+
+    size_t index = 1; // Skip PacketType
+
+    if (packet.size() < index + 2) {
+        std::cerr << "Packet too short.\n";
+        return map;
+    }
+
+    uint8_t height = packet[index++];
+    uint8_t width = packet[index++];
+
+    map.resize(height, std::vector<Cell>(width));
+
+    for (uint8_t y = 0; y < height; ++y) {
+        for (uint8_t x = 0; x < width; ++x) {
+            if (index >= packet.size()) {
+                std::cerr << "Unexpected end of packet while reading numTiles.\n";
+                return map;
+            }
+
+            uint8_t numTiles = packet[index++];
+
+            for (uint8_t i = 0; i < numTiles; ++i) {
+                if (index + 3 >= packet.size()) {
+                    std::cerr << "Unexpected end of packet while reading tile.\n";
+                    return map;
+                }
+
+                Tile tile;
+                tile.type = packet[index++];
+                tile.isWalkable = (packet[index++] != 0);
+
+                uint8_t hpLow = packet[index++];
+                uint8_t hpHigh = packet[index++];
+                tile.hp = static_cast<uint16_t>(hpLow | (hpHigh << 8));
+
+                map[y][x].tiles.push_back(tile);
+
+                // std::cout << "Decoded tile at (" << static_cast<int>(x) << "," << static_cast<int>(y) << "): "
+                //           << "Type: " << static_cast<int>(tile.type)
+                //           << ", Walkable: " << tile.isWalkable
+                //           << ", HP: " << tile.hp << "\n";
+            }
+        }
+    }
+
+    return map;
 }
 
 
@@ -124,36 +205,7 @@ bool isWalkableFromType(uint8_t type) {
     return (type != static_cast<uint8_t>(TileType::Rock) && type != static_cast<uint8_t>(TileType::Tree));
 }
 
-std::vector<std::vector<Cell>> decodeMapPacket(const std::vector<uint8_t>& data) {
-    
-    if (data.size() < 2) return {};
 
-    uint8_t width = data[1];
-    uint8_t height = data[2];
-
-    std::vector<std::vector<Cell>> map(height, std::vector<Cell>(width));
-
-    size_t index = 3;
-    for (uint8_t y = 0; y < height; ++y) {
-        for (uint8_t x = 0; x < width; ++x) {
-            if (index >= data.size()) return {}; // sécurité
-            uint8_t numTiles = data[index++];
-
-            Cell cell;
-            for (uint8_t i = 0; i < numTiles; ++i) {
-                if (index >= data.size()) return {}; // sécurité
-                Tile tile;
-                tile.type = data[index++];
-                tile.isWalkable = isWalkableFromType(tile.type);
-                cell.tiles.push_back(tile);
-            }
-
-            map[y][x] = cell;
-        }
-    }
-
-    return map;
-}
 
 
 
@@ -190,10 +242,11 @@ std::vector<uint8_t> createInventorySyncPacket(const Inventory& inventory) {
         if (slot.has_value()) {
             packet.push_back(slot->id);
             packet.push_back(slot->quantity);
+            packet.push_back(static_cast<uint8_t>(slot->category));
         } else {
             packet.push_back(0); // 0 = aucun item
             packet.push_back(0); // quantité nulle
-        }
+            packet.push_back(0);        }
     }
 
     return packet;
@@ -214,8 +267,9 @@ std::optional<Inventory> decodeInventorySyncPacket(const uint8_t* data, size_t s
     for (size_t i = 0; i < inventorySize; ++i) {
         uint8_t itemId = data[index++];
         uint8_t quantity = data[index++];
+        ItemCategory category = static_cast<ItemCategory>(data[index++]);
         if (itemId != 0 && quantity > 0) {
-            inventory.setSlot(i, Item(itemId, quantity));
+            inventory.setSlot(i, Item(itemId, quantity,category));
         }
     }
 
@@ -223,29 +277,41 @@ std::optional<Inventory> decodeInventorySyncPacket(const uint8_t* data, size_t s
 }
 
 
-std::vector<uint8_t> createCollectPacket(uint8_t playerId,TileType type, const sf::Vector2i& tile) {
+std::vector<uint8_t> createCollectPacket(uint8_t playerId,TileType type, const sf::Vector2i& tile,Item itemSelectitem) {
     std::vector<uint8_t> packet;
     packet.push_back(static_cast<uint8_t>(PacketType::Collect));
     packet.push_back(playerId);
     packet.push_back(static_cast<uint8_t>(type));
     packet.push_back(static_cast<uint8_t>(tile.x));
     packet.push_back(static_cast<uint8_t>(tile.y));
+    packet.push_back(itemSelectitem.id);
+    packet.push_back(static_cast<uint8_t>(itemSelectitem.category)); // Quantité de l'item collecté
     return packet;
 }
 
-std::optional<std::pair<uint8_t, sf::Vector2f>> decodeCollectPacket(const uint8_t* data, size_t size) {
-    if (size < 1 + 1 + 1 + 2) return std::nullopt; // Besoin de type + playerId + tileType + x + y
 
-    if (data[0] != static_cast<uint8_t>(PacketType::Collect)) return std::nullopt;
 
-    uint8_t playerId = data[1];
-    TileType tileType = static_cast<TileType>(data[2]);
-    sf::Vector2i tile;
-    tile.x = data[3];
-    tile.y = data[4];
+std::optional<CollectPacketData> decodeCollectPacket(const uint8_t* data, size_t size) {
+    // Vérifie que la taille est au moins celle nécessaire (type + playerId + tileType + x + y + itemId)
+    if (size < 6) return std::nullopt;
 
-    return std::make_pair(playerId, sf::Vector2f(tile));
+    if (data[0] != static_cast<uint8_t>(PacketType::Collect))
+        return std::nullopt;
+
+    CollectPacketData result;
+    result.playerId = data[1];
+    result.tileType = static_cast<TileType>(data[2]);
+    result.tilePos.x = data[3];
+    result.tilePos.y = data[4];
+
+    // Ici on décode juste l'id de l'item, quantité et autres champs sont par défaut
+    result.itemUsed.id = data[5];
+    result.itemUsed.category = static_cast<ItemCategory>(data[6]);
+    
+
+    return result;
 }
+
 
 std::vector<uint8_t> createMapUpdatePacket(uint8_t x, uint8_t y, const Cell& cell) {
     std::vector<uint8_t> packet;
@@ -256,11 +322,15 @@ std::vector<uint8_t> createMapUpdatePacket(uint8_t x, uint8_t y, const Cell& cel
     packet.push_back(static_cast<uint8_t>(cell.tiles.size())); // Nombre de tuiles
 
     for (const Tile& tile : cell.tiles) {
-        packet.push_back(static_cast<uint8_t>(tile.type)); // Ajoute le type de chaque tuile
+        packet.push_back(tile.type);                        // Type
+        packet.push_back(tile.isWalkable ? 1 : 0);          // Walkable
+        packet.push_back(tile.hp & 0xFF);                   // HP (octet bas)
+        packet.push_back((tile.hp >> 8) & 0xFF);            // HP (octet haut)
     }
 
     return packet;
 }
+
 
 std::optional<std::tuple<uint8_t, uint8_t, Cell>> decodeMapUpdatePacket(const uint8_t* data, size_t size) {
     if (size < 4) return std::nullopt; // type + x + y + nbTuiles
@@ -271,18 +341,23 @@ std::optional<std::tuple<uint8_t, uint8_t, Cell>> decodeMapUpdatePacket(const ui
     uint8_t y = data[2];
     uint8_t numTiles = data[3];
 
-    if (size < 4 + numTiles) return std::nullopt; // Vérifie qu'il y a assez de données
+    size_t expectedSize = 4 + numTiles * 4; // 4 octets par tuile
+    if (size < expectedSize) return std::nullopt;
 
     Cell cell;
     for (size_t i = 0; i < numTiles; ++i) {
+        size_t index = 4 + i * 4;
         Tile tile;
-        tile.type = data[4 + i];
-        tile.isWalkable = isWalkableFromType(tile.type);
+        tile.type = data[index];
+        tile.isWalkable = data[index + 1] != 0;
+        tile.hp = static_cast<uint16_t>(data[index + 2]) | (static_cast<uint16_t>(data[index + 3]) << 8);
         cell.tiles.push_back(tile);
     }
 
     return std::make_tuple(x, y, cell);
 }
+
+
 
 std::vector<uint8_t> createCraftPacket(uint8_t playerId,ItemId itemId) {
     std::vector<uint8_t> packet;

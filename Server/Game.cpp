@@ -5,8 +5,9 @@ Game::Game(NetworkServer* server)
     : currentPhase(GamePhase::Day), phaseTimer(60.0f),serverMap(), server(server){
 
     
+   
     
-    server->sendMap(serverMap.serialize());
+    server->sendMap(serverMap.getMap());
 
 }
 
@@ -34,49 +35,77 @@ GamePhase Game::getPhase() const {
 }
 
 
-void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos) {
+void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId, ItemCategory categoryItem) {
     auto& map = getMap();
     Cell& cell = map.getCell(tilePos.x, tilePos.y);
-    const Tile* topTile = cell.getTopTile();
+    Tile* topTile = const_cast<Tile*>(cell.getTopTile()); // Non const pour pouvoir modifier
+    std::cout<<static_cast<int>(topTile->type);
+    if (!topTile) return;
+
     static std::random_device rd;
-    static std::mt19937 gen(rd()); // Mersenne Twister
+    static std::mt19937 gen(rd());
     std::uniform_int_distribution<> distrib(3, 6);
-    // if (!topTile || !topTile->isCollectable()) {
-    //     std::cout << "Tuile non collectable : (" << tilePos.x << ", " << tilePos.y << ")\n";
-    //     return;
-    // }
+    std::cout<<static_cast<int>(categoryItem) << " " << static_cast<int>(itemId) << "\n";
+    // Tuile intouchable
+    // if (topTile->hp == 65535) return;
+
+
+    // Appliquer les dégâts selon l'outil et le type de tuile
+    switch (static_cast<int>(topTile->type)) {
+        case static_cast<int>(TileType::Tree):
+            if (getItemCategoryFromId(itemId) == ItemCategory::Axe) {
+                topTile->hp = (topTile->hp > 50) ? topTile->hp - 50 : 0;
+            } else {
+                topTile->hp = (topTile->hp > 25) ? topTile->hp - 25 : 0;
+                
+            }
+            break;
+        case static_cast<int>(TileType::Rock):
+            if (getItemCategoryFromId(itemId) == ItemCategory::Pickaxe) {
+                topTile->hp = (topTile->hp > 50) ? topTile->hp - 50 : 0;
+            } else {
+                std::cout << "You need a pickaxe to collect from this rock.\n";
+                return;
+            }
+            break;
+        case static_cast<int>(TileType::CraftingTable):
+            topTile->hp =0;
+            break;
+        default:
+            std::cout << "Cannot collect from this tile type.\n";
+            return;
+    }
+   
+    // Si la tuile n’est pas encore détruite → ne rien récolter
+    if (topTile->hp > 0) return;
 
     // Ajoute l'objet à l'inventaire du joueur
     auto& playerInfo = server->getPlayerInfo(playerId);
-    uint8_t itemId = static_cast<uint8_t>(topTile->type);
+    uint8_t tileId = static_cast<uint8_t>(topTile->type);
     uint8_t quantity = 1;
-    switch (static_cast<TileType>(itemId)) {
+
+    switch (static_cast<TileType>(tileId)) {
         case TileType::Tree:
         case TileType::Rock:
             quantity = static_cast<uint8_t>(distrib(gen));
             break;
         default:
-            quantity = 1; // Pour les autres types, on prend une seule unité
+            quantity = 1;
             break;
     }
-   
-    ItemCategory category = getItemCategoryFromId(itemId);
 
-    Item newItem(itemId, quantity, category);
-
+    ItemCategory dropCategory = getItemCategoryFromId(tileId);
+    Item newItem(tileId, quantity, dropCategory);
     playerInfo.inventory.addItem(newItem);
-    
-    // Retire l'objet de la carte
-    cell.removeTopTileIfNotGround();
-    // map.showMap();
-    // std::cout << "Collecte réussie par le joueur " << static_cast<uint8_t>(playerId) 
-    //           << " à la position (" << tilePos.x << ", " << tilePos.y << ")\n";
 
-    // Synchronise l'inventaire avec tous les clients
-    auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);
-    server->sendToPlayer(playerId,inventoryPacket);
+    // Supprimer la tuile (si ce n’est pas le sol)
+    cell.removeTopTileIfNotGround();
     
-    // Optionnel : Synchroniser la carte avec les autres clients
+    // Sync inventaire
+    auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);
+    server->sendToPlayer(playerId, inventoryPacket);
+
+    // Sync carte
     auto mapUpdatePacket = createMapUpdatePacket(tilePos.x, tilePos.y, cell);
     server->broadcast(mapUpdatePacket);
 }
@@ -85,12 +114,12 @@ void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos) {
 void Game::handlePlaceTile(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId){
 
     
-    std::cout<<"test place tile"<<std::endl;
     auto& playerInfo = server->getPlayerInfo(playerId);
+    
     if (playerInfo.inventory.hasItem(static_cast<ItemId>(itemId), 1)){
         playerInfo.inventory.removeItem(static_cast<ItemId>(itemId), 1); // Retire un item de l'inventaire
-        playerInfo.inventory.printInventory(); // Affiche l'inventaire pour le débogage
-        Tile tile(static_cast<TileType>(itemId), false); // Crée une nouvelle tuile avec le type donné
+        Tile tile(static_cast<TileType>(itemId), false,100); // Crée une nouvelle tuile avec le type donné
+
         serverMap.placeTile(tilePos.x, tilePos.y, tile); // Place la tuile sur la carte
 
         auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);
@@ -113,8 +142,28 @@ void Game::handleCraft(uint8_t playerId, ItemId craftedItem) {
         // Retire les ingrédients nécessaires de l'inventaire
         playerInfo.inventory.removeIngredientsForCraft(craftedItem);
         // Ajoute l'objet crafté à l'inventaire
-        
-        playerInfo.inventory.addItem(Item(static_cast<uint8_t>(craftedItem),static_cast<uint8_t>(1) ));
+        switch(craftedItem){
+            case ItemId::CraftingTable:
+            case ItemId::WoodenPickaxe:
+            case ItemId::WoodenAxe:
+            case ItemId::WoodenSword:
+                playerInfo.inventory.addItem(Item(static_cast<uint8_t>(craftedItem), static_cast<uint8_t>(1), getItemCategoryFromId(static_cast<uint8_t>(craftedItem))));
+                break;
+            default:
+                std::cout << "Unknown crafted item: " << static_cast<int>(craftedItem) << "\n";
+                return;
+
+
+
+        }
+
+
+        // if (craftedItem == ItemId::CraftingTable) {
+        //     playerInfo.inventory.addItem(Item(static_cast<uint8_t>(craftedItem), static_cast<uint8_t>(1),ItemCategory::Block));
+        // } else if (craftedItem == ItemId::WoodenPickaxe) {
+        //     playerInfo.inventory.addItem(Item(static_cast<uint8_t>(craftedItem), static_cast<uint8_t>(1), ItemCategory::Pickaxe));
+        // }
+        // playerInfo.inventory.addItem(Item(static_cast<uint8_t>(craftedItem),static_cast<uint8_t>(1) ));
         
         // Synchronise l'inventaire avec tous les clients
         auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);

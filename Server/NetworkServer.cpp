@@ -73,8 +73,9 @@ void NetworkServer::sendToPlayer(uint8_t playerId, const std::vector<uint8_t>& d
     }
 }
 
-void NetworkServer::sendMap(const std::vector<uint8_t>& serializedMapData) {
-    auto packet = createMapDataPacket(serializedMapData);
+void NetworkServer::sendMap(const std::vector<std::vector<Cell>>& map) {
+    std::cout <<map.size() << "x" << map[0].size() << " map sent to clients.\n";
+    auto packet = createMapdataPacket(map);
     broadcast(packet);
 }
 
@@ -170,17 +171,15 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
         case PacketType::Collect: {
             auto result = decodeCollectPacket(data, size);
             if (result) {
-                uint8_t playerId = result->first;
-                sf::Vector2i tilePos = sf::Vector2i(result->second.x, result->second.y);
-
-                // Vérifie si la tuile est valide
-                
-                
-                // Appelle le callback pour déléguer la logique à `Game`
+                uint8_t playerId = result->playerId;
+                sf::Vector2i tilePos = result->tilePos;
+                uint8_t itemId = result->itemUsed.id;
+                ItemCategory category = result->itemUsed.category;
                 if (onCollectReceived) {
-                    onCollectReceived(playerId, tilePos);
+                    onCollectReceived(playerId, tilePos,itemId,category);
                 }
             }
+
             break;
         }
         case PacketType::Craft: {

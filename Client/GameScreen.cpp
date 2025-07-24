@@ -80,6 +80,11 @@ void GameScreen::handleEvent(sf::Event& event) {
             inventoryOpen = !inventoryOpen; // Toggle l'état de l'inventaire
             // std::cout << (inventoryOpen ? "Inventory opened" : "Inventory closed") << std::endl;
         }
+        if (event.key.code == sf::Keyboard::Escape) {
+            inventoryOpen = false; // Toggle l'état de l'inventaire
+            craftingTableOpen = false; // Ferme la table de craft si elle est ouverte
+            // std::cout << (inventoryOpen ? "Inventory opened" : "Inventory closed") << std::endl;
+        }
         else if (event.key.code == sf::Keyboard::Num1) {
         useHotbarItem(0);
         } else if (event.key.code == sf::Keyboard::Num2) {
@@ -91,10 +96,16 @@ void GameScreen::handleEvent(sf::Event& event) {
         } else if (event.key.code == sf::Keyboard::Num5) {
             useHotbarItem(4);
         }
-    }else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left ) {
-        sf::Vector2f clickPos = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
-        handleClick(clickPos);
     }
+    else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Right ) {
+        sf::Vector2f clickPos = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+        handleClick(clickPos,true);
+    }
+    else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left ) {
+        sf::Vector2f clickPos = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+        handleClick(clickPos,false);
+    }
+    
 
     switch (event.type) {
         case sf::Event::MouseButtonPressed:
@@ -149,7 +160,7 @@ void GameScreen::handleEvent(sf::Event& event) {
                         size_t targetIndex = getInventorySlotIndexAtPosition(releasePos);
                         localPlayer->getInventory().moveItem(draggedFromIndex, targetIndex);
 
-                        if (targetIndex != draggedFromIndex) {
+                        if (static_cast<int>(targetIndex) != draggedFromIndex) {
                             auto movePacket = createInventoryMovePacket(id, draggedFromIndex, targetIndex);
                             client->sendReliable(movePacket);
                         }
@@ -188,7 +199,7 @@ int GameScreen::getHotbarSlotIndexAtPosition(const sf::Vector2f& pos) const {
     }
     return -1; // Aucun slot trouvé
 }
-void GameScreen::handleClick(const sf::Vector2f& clickPos) {
+void GameScreen::handleClick(const sf::Vector2f& clickPos,bool isRightClick) {
     // Convertit la position du clic en coordonnées de tuile
     if (inventoryOpen) return;
     auto tile = IsoUtils::getTilePosition(clickPos);
@@ -209,14 +220,112 @@ void GameScreen::handleClick(const sf::Vector2f& clickPos) {
         return;
        
     }
+    if (static_cast<TileType>(tileType)==TileType::CraftingTable && isRightClick) {
+        std::cout << "Crafting table clicked\n";
+        craftingTableOpen = true;
+        
+        return;
+       
+    }
     // Affiche le type de la tuile
     
     if (static_cast<int>(tileType) != 0){
         std::cout << "Tuile cliquée: (" << tile.x << ", " << tile.y << "), type: " << static_cast<int>(tileType) << "\n";
-        auto collectpacket = createCollectPacket(id,static_cast<TileType>(tileType),tile);
+        std::cout << "Item cat: " << static_cast<int>(itemSelectitem.category) << "\n";
+        auto collectpacket = createCollectPacket(id,static_cast<TileType>(tileType),tile,itemSelectitem);
         client->sendReliable(collectpacket);
     }
 }
+
+
+sf::IntRect getTextureRectForItemId(uint8_t itemId) {
+    switch (itemId) {
+        case 2: return {0 * 48, 0 * 48, 48, 48}; // Exemple : bois
+        case 3: return {1 * 48, 0 * 48, 48, 48}; // Exemple : pierre
+        case 4: return {0 * 48, 1 * 48, 48, 48}; // Exemple : bâton
+        case 5: return {1 * 48, 1 * 48, 48, 48}; // Exemple : pioche en bois
+        case 6: return {2 * 48, 0 * 48, 48, 48}; // Exemple : bois
+        case 7: return {2 * 48, 1 * 48, 48, 48}; // Exemple : bois
+        default: return {0, 0, 48, 48}; // Valeur par défaut (icône vide)
+    }
+}
+
+void GameScreen::showCraftingTable() {
+    if (clickCooldownClock.getElapsedTime().asSeconds() >= clickCooldown) {
+        canClick = true;
+    }
+
+    // Arrière-plan de la table de craft
+    sf::RectangleShape craftingBox(sf::Vector2f(window.getSize().x / 3.f, window.getSize().y - 30.f));
+    craftingBox.setFillColor(sf::Color(50, 50, 50, 200));
+    craftingBox.setPosition(10.f, 10.f);
+    window.draw(craftingBox);
+
+    // Affichage des recettes
+    float recipeStartY = 20.f;
+    float recipeX = 20.f;
+    float iconSize = 48.f;
+    float spacing = 10.f;
+    uint8_t recipeIndex = 0;
+
+    for (const auto& recipe : allRecipes) {
+        float x = recipeX + recipeIndex * (iconSize + spacing);
+
+        // Affichage du sprite de l'item résultant
+        sf::Sprite resultSprite;
+        resultSprite.setTexture(itemTexture);
+        resultSprite.setTextureRect(getTextureRectForItemId(static_cast<uint8_t>(recipe.result)));
+        resultSprite.setPosition(x, recipeStartY);
+        resultSprite.setScale(1.5f, 1.5f);
+        window.draw(resultSprite);
+
+        // Détection du survol souris
+        sf::FloatRect resultBounds = resultSprite.getGlobalBounds();
+        sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+
+        if (resultBounds.contains(static_cast<sf::Vector2f>(mousePos))) {
+            // Affichage du tooltip des ingrédients
+            std::string tooltipText = "Craft:\n";
+            for (const auto& ingredient : recipe.ingredients) {
+                tooltipText += "- " + getItemNameFromId(static_cast<uint8_t>(ingredient.first)) +
+               " x" + std::to_string(ingredient.second) + "\n";
+
+            }
+
+            sf::Text tooltip;
+            tooltip.setFont(font);
+            tooltip.setString(tooltipText);
+            tooltip.setCharacterSize(14);
+            tooltip.setFillColor(sf::Color::White);
+
+            sf::FloatRect textBounds = tooltip.getLocalBounds();
+            sf::RectangleShape tooltipBox;
+            tooltipBox.setSize({textBounds.width + 10.f, textBounds.height + 10.f});
+            tooltipBox.setFillColor(sf::Color(30, 30, 30, 220));
+            tooltipBox.setOutlineColor(sf::Color::White);
+            tooltipBox.setOutlineThickness(1.f);
+            tooltipBox.setPosition(mousePos.x + 10.f, mousePos.y + 10.f);
+            tooltip.setPosition(mousePos.x + 15.f, mousePos.y + 15.f);
+
+            window.draw(tooltipBox);
+            window.draw(tooltip);
+
+            // Clic gauche pour crafter
+            if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && canClick) {
+                std::cout << "Clique détecté sur l'item crafté : " << static_cast<int>(recipe.result) << std::endl;
+                auto craftPacket = createCraftPacket(static_cast<uint8_t>(id), recipe.result);
+                client->sendReliable(craftPacket);
+                canClick = false;
+                clickCooldownClock.restart();
+            }
+        }
+
+        recipeIndex++;
+    }
+}
+
+
+    
 
 void GameScreen::update() {
     if (localPlayer && windowHasFocus) {
@@ -294,72 +403,64 @@ void GameScreen::ShowInventory() {
     float spacing = 8.f;
 
     for (const auto& recipe : allRecipes) {
-        float x = recipeX;
+        if (static_cast<int>(recipe.result) ==4){
+            float x = recipeX;
 
-        sf::Sprite resultSprite;
-        resultSprite.setTexture(itemTexture);
-        switch (static_cast<int>(recipe.result)) {
-            case 2:
-                resultSprite.setTextureRect({0 * 48, 0 * 48, 48, 48});
-                break;
-            case 3:
-                resultSprite.setTextureRect({1 * 48, 0 * 48, 48, 48});
-                break;
-            case 4:
-                resultSprite.setTextureRect({0 * 48, 1 * 48, 48, 48});
-                break;
-        }
+            sf::Sprite resultSprite;
+            resultSprite.setTexture(itemTexture);
+            resultSprite.setTextureRect(getTextureRectForItemId(static_cast<uint8_t>(recipe.result)));
 
-        resultSprite.setPosition(x, recipeStartY);
-        resultSprite.setScale(1.5f, 1.5f);
-        window.draw(resultSprite);
+            resultSprite.setPosition(x, recipeStartY);
+            resultSprite.setScale(1.5f, 1.5f);
+            window.draw(resultSprite);
 
-        sf::Text resQtyText;
-        resQtyText.setFont(font);
-        resQtyText.setCharacterSize(12);
-        resQtyText.setFillColor(sf::Color::White);
-        resQtyText.setString("x" + std::to_string(recipe.resultQuantity));
-        resQtyText.setPosition(x + 35.f * 1.5, recipeStartY + iconSize);
-        window.draw(resQtyText);
+            sf::Text resQtyText;
+            resQtyText.setFont(font);
+            resQtyText.setCharacterSize(12);
+            resQtyText.setFillColor(sf::Color::White);
+            resQtyText.setString("x" + std::to_string(recipe.resultQuantity));
+            resQtyText.setPosition(x + 35.f * 1.5, recipeStartY + iconSize);
+            window.draw(resQtyText);
 
-        sf::FloatRect resultBounds = resultSprite.getGlobalBounds();
-        sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+            sf::FloatRect resultBounds = resultSprite.getGlobalBounds();
+            sf::Vector2i mousePos = sf::Mouse::getPosition(window);
 
-        if (resultBounds.contains(static_cast<sf::Vector2f>(mousePos))) {
-            std::string tooltipText = "Craft:\n";
-            for (const auto& ingredient : recipe.ingredients) {
-                tooltipText += "- " + getItemNameFromId(static_cast<uint8_t>(ingredient.first)) + " x" + std::to_string(ingredient.second) + "\n";
+            if (resultBounds.contains(static_cast<sf::Vector2f>(mousePos))) {
+                std::string tooltipText = "Craft:\n";
+                for (const auto& ingredient : recipe.ingredients) {
+                    tooltipText += "- " + getItemNameFromId(static_cast<uint8_t>(ingredient.first)) + " x" + std::to_string(ingredient.second) + "\n";
+                }
+
+                sf::Text tooltip;
+                tooltip.setFont(font);
+                tooltip.setString(tooltipText);
+                tooltip.setCharacterSize(14);
+                tooltip.setFillColor(sf::Color::White);
+
+                sf::FloatRect textBounds = tooltip.getLocalBounds();
+                sf::RectangleShape tooltipBox;
+                tooltipBox.setSize({textBounds.width + 10.f, textBounds.height + 10.f});
+                tooltipBox.setFillColor(sf::Color(30, 30, 30, 220));
+                tooltipBox.setOutlineColor(sf::Color::White);
+                tooltipBox.setOutlineThickness(1.f);
+                tooltipBox.setPosition(mousePos.x + 10.f, mousePos.y + 10.f);
+                tooltip.setPosition(mousePos.x + 15.f, mousePos.y + 15.f);
+
+                window.draw(tooltipBox);
+                window.draw(tooltip);
+
+                if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && canClick) {
+                    std::cout << "Clique détecté sur l'item crafté : " << static_cast<int>(recipe.result) << std::endl;
+                    auto craftPacket = createCraftPacket(static_cast<uint8_t>(id), recipe.result);
+                    client->sendReliable(craftPacket);
+                    canClick = false;
+                    clickCooldownClock.restart();
+                }
             }
 
-            sf::Text tooltip;
-            tooltip.setFont(font);
-            tooltip.setString(tooltipText);
-            tooltip.setCharacterSize(14);
-            tooltip.setFillColor(sf::Color::White);
-
-            sf::FloatRect textBounds = tooltip.getLocalBounds();
-            sf::RectangleShape tooltipBox;
-            tooltipBox.setSize({textBounds.width + 10.f, textBounds.height + 10.f});
-            tooltipBox.setFillColor(sf::Color(30, 30, 30, 220));
-            tooltipBox.setOutlineColor(sf::Color::White);
-            tooltipBox.setOutlineThickness(1.f);
-            tooltipBox.setPosition(mousePos.x + 10.f, mousePos.y + 10.f);
-            tooltip.setPosition(mousePos.x + 15.f, mousePos.y + 15.f);
-
-            window.draw(tooltipBox);
-            window.draw(tooltip);
-
-            if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && canClick) {
-                std::cout << "Clique détecté sur l'item crafté : " << static_cast<int>(recipe.result) << std::endl;
-                auto craftPacket = createCraftPacket(static_cast<uint8_t>(id), recipe.result);
-                client->sendReliable(craftPacket);
-                canClick = false;
-                clickCooldownClock.restart();
-            }
+            recipeStartY += iconSize + 25.f;
+            x += 20.f;
         }
-
-        recipeStartY += iconSize + 25.f;
-        x += 20.f;
     }
 
     // ----------------------------
@@ -404,20 +505,9 @@ void GameScreen::ShowInventory() {
 
                 sf::Sprite itemSprite;
                 itemSprite.setTexture(itemTexture);
-                switch (static_cast<int>(item.id)) {
-                    case 2:
-                        itemSprite.setTextureRect({0 * 48, 0 * 48, 48, 48});
-                        break;
-                    case 3:
-                        itemSprite.setTextureRect({1 * 48, 0 * 48, 48, 48});
-                        break;
-                    case 4:
-                        itemSprite.setTextureRect({0 * 48, 1 * 48, 48, 48});
-                        break;
-                    default:
-                        itemSprite.setTextureRect({0, 0, 48, 48});
-                        break;
-                }
+
+                itemSprite.setTextureRect(getTextureRectForItemId(static_cast<uint8_t>(optItem->id)));
+
 
                 if (isDragging && draggedFromIndex == slotIndex) {
                     sf::Vector2f mousePos = window.mapPixelToCoords(sf::Mouse::getPosition(window));
@@ -486,17 +576,8 @@ void GameScreen::renderHotbar() {
 
                 sf::Sprite itemSprite;
                 itemSprite.setTexture(itemTexture);
-                switch (optItem->id) {
-                    case 2:
-                        itemSprite.setTextureRect({0 * 48, 0 * 48, 48, 48});
-                        break;
-                    case 3:
-                        itemSprite.setTextureRect({1 * 48, 0 * 48, 48, 48});
-                        break;
-                    case 4:
-                        itemSprite.setTextureRect({0 * 48, 1 * 48, 48, 48});
-                        break;
-                }
+                itemSprite.setTextureRect(getTextureRectForItemId(static_cast<uint8_t>(optItem->id)));
+
                 itemSprite.setPosition(pos);
                 window.draw(itemSprite);
 
@@ -556,6 +637,17 @@ void GameScreen::render() {
 
         // Restaure la caméra du jeu
         window.setView(oldView);
+    }
+    if (craftingTableOpen) {
+        // Affiche la table de craft
+        sf::View oldView = window.getView();
+        window.setView(window.getDefaultView());
+
+        showCraftingTable();// Dessine l'inventaire en "vue écran"
+
+        // Restaure la caméra du jeu
+        window.setView(oldView);
+        
     }
     sf::View oldView = window.getView();
     window.setView(window.getDefaultView());
@@ -623,14 +715,27 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
 }
 
 void GameScreen::loadMap(std::vector<std::vector<Cell>>& mapData) {
-    std::cout << "Setting map data in GameScreen.\n";
+     std::cout << "LOADF MAP initialized.\n";
     clientMap.loadMap(mapData);
-
-    // Initialisation du joueur après chargement de la map
-    initPlayer(sf::Vector2f( 0.f,100.f)); // Ou une vraie position spawn
+    clientMap.showMap();
+    // Initialise d'abord le joueur local
+    initPlayer(sf::Vector2f(0.f, 100.f));
+    
+    // Vérifie ensuite que l'initialisation a réussi
+    if (!localPlayer.has_value()) {
+        std::cerr << "Erreur : échec de l'initialisation du joueur local.\n";
+        return;
+    }
+    
+    std::cout << "Joueur local initialisé avec ID : " << localPlayer->getId() << std::endl;
 }
 
 void GameScreen::initPlayer(const sf::Vector2f& spawnPosition) {
-    localPlayer.emplace(id, spawnPosition);
-    cameraView.setCenter(spawnPosition);
+    try {
+        localPlayer.emplace(id, spawnPosition);
+        cameraView.setCenter(spawnPosition);
+        std::cout << "Initialisation du joueur local réussie avec ID : " << id << std::endl;
+    } catch (const std::exception& e) {
+        std::cerr << "Erreur lors de l'initialisation du joueur : " << e.what() << std::endl;
+    }
 }

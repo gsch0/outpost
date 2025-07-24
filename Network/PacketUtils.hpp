@@ -35,6 +35,12 @@ enum class PacketType : uint8_t {
 };
 
 
+struct CollectPacketData {
+    uint8_t playerId;
+    TileType tileType;
+    sf::Vector2i tilePos;
+    Item itemUsed;
+};
 
 
 PacketType getPacketType(const uint8_t* data, size_t size);
@@ -46,8 +52,8 @@ std::optional<uint8_t> decodeStartGamePacket(const uint8_t* data, size_t size);
 std::vector<uint8_t> createMovesPacket(uint8_t playerId, const std::vector<MoveType>& moves);
 std::optional<std::pair<uint8_t, std::vector<MoveType>>> decodeMovesPacket(const uint8_t* data, size_t size);
 
-std::vector<uint8_t> createMapDataPacket(const std::vector<uint8_t>& serializedMap);
-std::vector<std::vector<Cell>> decodeMapPacket(const std::vector<uint8_t>& data);
+std::vector<uint8_t> createMapdataPacket(const std::vector<std::vector<Cell>>& map);
+std::vector<std::vector<Cell>> decodeMapDataPacket(const std::vector<uint8_t>& data);
 
 
 std::vector<uint8_t> createPositionPacket(uint8_t playerId, const sf::Vector2f& position);
@@ -56,8 +62,8 @@ std::optional<std::pair<uint8_t, sf::Vector2f>> decodePositionPacket(const uint8
 std::vector<uint8_t> createInventorySyncPacket(const Inventory& inventory);
 std::optional<Inventory> decodeInventorySyncPacket(const uint8_t* data, size_t size);
 
-std::vector<uint8_t> createCollectPacket(uint8_t playerId,TileType type, const sf::Vector2i& tile);
-std::optional<std::pair<uint8_t, sf::Vector2f>> decodeCollectPacket(const uint8_t* data, size_t size);
+std::vector<uint8_t> createCollectPacket(uint8_t playerId,TileType type, const sf::Vector2i& tile,Item itemSelectitem);
+std::optional<CollectPacketData> decodeCollectPacket(const uint8_t* data, size_t size);
 
 std::vector<uint8_t> createMapUpdatePacket(uint8_t x, uint8_t y, const Cell& cell);
 std::optional<std::tuple<uint8_t, uint8_t, Cell>> decodeMapUpdatePacket(const uint8_t* data, size_t size);

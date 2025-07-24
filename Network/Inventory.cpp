@@ -142,6 +142,7 @@ std::string getItemNameFromId(uint8_t id) {
         case TileType::Tree:   return "Bois";
         case TileType::CraftingTable: return "CraftingTable";
         
+        
         default: return "Inconnu";
     }
 }
@@ -152,6 +153,8 @@ ItemCategory getItemCategoryFromId(uint8_t id) {
         case 2: return ItemCategory::Resource;       // Exemple : Stone
         case 3: return ItemCategory::Resource;    // Exemple : Wood
         case 4: return ItemCategory::Block;        // Exemple : Crafting Table
+        case 5: return ItemCategory::Pickaxe; 
+        case 6: return ItemCategory::Axe; 
         default: return ItemCategory::None;
     }
 }

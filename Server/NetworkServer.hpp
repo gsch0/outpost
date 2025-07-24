@@ -26,10 +26,10 @@ public:
     void broadcast(const std::vector<uint8_t>& data, enet_uint8 channel = 0, enet_uint32 flags = ENET_PACKET_FLAG_RELIABLE);
     std::function<void()> onGameStart;
     std::function<void(uint8_t playerId,ItemId craftedItem)>onCraftReceived;
-    std::function<void(uint8_t playerId, sf::Vector2i tilePos)> onCollectReceived;
+    std::function<void(uint8_t playerId, sf::Vector2i tilePos,uint8_t itemId,ItemCategory categoryItem)> onCollectReceived;
     std::function<void(uint8_t playerId,sf::Vector2i tilePos, uint8_t itemId)>onPlaceTileReceived;
     void stop();
-    void sendMap(const std::vector<uint8_t>& serializedMapData) ;
+    void sendMap(const std::vector<std::vector<Cell>>& map) ;
     PlayerInfo& getPlayerInfo(uint8_t playerId);
 
 private:

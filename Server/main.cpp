@@ -19,9 +19,9 @@ int main() {
         
     };
 
-    server.onCollectReceived = [&](uint8_t playerId, sf::Vector2i tilePos) {
+    server.onCollectReceived = [&](uint8_t playerId, sf::Vector2i tilePos,uint8_t itemId,ItemCategory categoryItem) {
     if (game) {
-            game->handleCollect(playerId, tilePos);
+            game->handleCollect(playerId, tilePos,itemId,categoryItem);
         }
     };
     server.onCraftReceived = [&](uint8_t playerId, ItemId craftedItem) {

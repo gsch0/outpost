@@ -34,6 +34,7 @@ int main() {
         
     };
     networkClient.onMapReceived = [&](std::vector<std::vector<Cell>>& map) {
+        std::cout<<"OnMAPRECEIVED";
         if (gameScreen) {
             std::cout << "Load map...\n";
             gameScreen->loadMap(map);
@@ -50,7 +51,7 @@ int main() {
     };
 
     networkClient.onInventorySyncReceived = [&](const Inventory& inventory) {
-        if (gameScreen) {
+        if (gameScreen && gameScreen->getLocalPlayer().has_value()) {
             
             gameScreen->getLocalPlayer()->setInventory(inventory);
             
@@ -63,6 +64,7 @@ int main() {
         if (gameScreen) {
             auto [x, y, updatedCell] = update;
             gameScreen->getClientMap().getMap()[y][x] = updatedCell;
+           
         }
     };
     while (window.isOpen()) {
@@ -105,20 +107,45 @@ int main() {
             lobbyScreen = new LobbyScreen(window, networkRunning, currentState,&networkClient);
         }
         if (currentState == GameState::InGame && gameScreen == nullptr) {
+            std::cout << "Initialisation du GameScreen...\n";
             int id = lobbyScreen->getId();
             delete lobbyScreen;
             gameScreen = new GameScreen(window, networkRunning, currentState, &networkClient, id);
 
             if (networkClient.pendingMap) {
+                std::cout << "Chargement de la map en attente...\n";
                 gameScreen->loadMap(networkClient.pendingMap.value());
                 networkClient.pendingMap.reset();
             }
 
+            // 1. Initialise d'abord le joueur local (sans charger la map)
+            gameScreen->initPlayer(sf::Vector2f(0.f, 100.f));
+            
+            // 2. Vérifie que le joueur est bien initialisé
+            if (!gameScreen->getLocalPlayer().has_value()) {
+                std::cerr << "Erreur critique : Échec de l'initialisation du joueur local\n";
+                return -1;
+            }
+
+            // 3. Charge la map si disponible
+            
+
+            // 4. Initialise les autres joueurs
+            gameScreen->fillRemotedPlayer(nbPlayer);
+
+            // 5. Charge l'inventaire en attente si disponible
             if (pendingInventory) {
-                gameScreen->getLocalPlayer()->setInventory(pendingInventory.value());
+                try {
+                    std::cout << "Chargement de l'inventaire en attente...\n";
+                    gameScreen->getLocalPlayer()->setInventory(pendingInventory.value());
+                    std::cout << "Inventaire chargé avec succès.\n";
+                } catch (const std::exception& e) {
+                    std::cerr << "Erreur lors du chargement de l'inventaire : " << e.what() << std::endl;
+                }
                 pendingInventory.reset();
             }
-            gameScreen->fillRemotedPlayer(nbPlayer);
+
+            std::cout << "Initialisation du GameScreen terminée.\n";
         }
 
         window.clear(sf::Color(128, 128, 128));
