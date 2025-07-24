@@ -1,50 +1,78 @@
 #include "Inventory.hpp"
 
-Item::Item() : id(0), quantity(0), name("") {}
+Item::Item() : id(0), quantity(0), name(""), category(ItemCategory::None) {}
 
-Item::Item(uint8_t id, uint8_t quantity)
-    : id(id), quantity(quantity) {}
+Item::Item(uint8_t id, uint8_t quantity, ItemCategory category)
+    : id(id), quantity(quantity), name(getItemNameFromId(id)), category(category) {}
+
+Inventory::Inventory() {
+    slots.resize(defaultSize);
+}
+
+Inventory::Inventory(size_t size) {
+    slots.resize(size);
+}
 
 void Inventory::addItem(const Item& item) {
-    for (auto& it : items) {
-        if (it.id == item.id) {
-            it.quantity += item.quantity;
+    if (item.id == 0) return;
+
+    Item newItem = item;
+    newItem.category = getItemCategoryFromId(item.id); // Assigne la catégorie
+
+    for (auto& slot : slots) {
+        if (slot && slot->id == item.id) {
+            slot->quantity += item.quantity;
             return;
         }
     }
-    // Si l'item n'existe pas, on l'ajoute normalement
-    items.push_back(item);
+
+    for (auto& slot : slots) {
+        if (!slot.has_value()) {
+            slot = newItem;
+            return;
+        }
+    }
+
+    std::cout << "Inventory full! Could not add item.\n";
 }
+
 size_t Inventory::getSize() const {
-    return items.size();
+    return slots.size();
 }
 
-const std::vector<Item>& Inventory::getItems() const {
-    return items;
+const std::optional<Item>& Inventory::getSlot(size_t index) const {
+    return slots.at(index);
 }
 
-const Item& Inventory::getItem(size_t index) const {
-    return items.at(index);
+void Inventory::setSlot(size_t index, const Item& item) {
+    if (index < slots.size()) {
+        slots[index] = item;
+    }
 }
 
+void Inventory::clearSlot(size_t index) {
+    if (index < slots.size()) {
+        slots[index] = std::nullopt;
+    }
+}
 
 void Inventory::printInventory() const {
-    if (items.empty()) {
-        std::cout << "Inventory is empty.\n";
-        return;
-    }
-
-    std::cout << "Inventory contains " << items.size() << " item(s):\n";
-    for (size_t i = 0; i < items.size(); ++i) {
-        const Item& item = items[i];
-        std::cout << "  [" << i << "] "
-          << "ID: " << static_cast<int>(item.id)
-          << ", Quantity: " << static_cast<int>(item.quantity) <<  '\n';
+    std::cout << "Inventory contains " << slots.size() << " slot(s):\n";
+    for (size_t i = 0; i < slots.size(); ++i) {
+        if (slots[i].has_value()) {
+            const Item& item = slots[i].value();
+            std::cout << "  [" << i << "] ID: " << static_cast<int>(item.id)
+                      << ", Quantity: " << static_cast<int>(item.quantity)
+                      << ", Name: " << item.name << '\n';
+        } else {
+            std::cout << "  [" << i << "] Empty\n";
+        }
     }
 }
+
 bool Inventory::hasItem(ItemId id, uint8_t quantity) const {
-    for (const auto& item : items) {
-        if (item.id == static_cast<uint8_t>(id) && item.quantity >= quantity) {
+    for (const auto& slot : slots) {
+        if (slot && slot->id == static_cast<uint8_t>(id) && slot->quantity >= quantity) {
             return true;
         }
     }
@@ -52,15 +80,12 @@ bool Inventory::hasItem(ItemId id, uint8_t quantity) const {
 }
 
 void Inventory::removeItem(ItemId id, uint8_t quantity) {
-    for (auto& item : items) {
-        if (item.id == static_cast<uint8_t>(id)) {
-            if (item.quantity >= quantity) {
-                item.quantity -= quantity;
-                if (item.quantity == 0) {
-                    // Supprime les items à quantité 0
-                    items.erase(std::remove_if(items.begin(), items.end(), [&](const Item& i) {
-                        return i.id == static_cast<uint8_t>(id) && i.quantity == 0;
-                    }), items.end());
+    for (auto& slot : slots) {
+        if (slot && slot->id == static_cast<uint8_t>(id)) {
+            if (slot->quantity >= quantity) {
+                slot->quantity -= quantity;
+                if (slot->quantity == 0) {
+                    slot = std::nullopt;
                 }
             }
             break;
@@ -68,6 +93,11 @@ void Inventory::removeItem(ItemId id, uint8_t quantity) {
     }
 }
 
+void Inventory::moveItem(size_t fromIndex, size_t toIndex) {
+    if (fromIndex < slots.size() && toIndex < slots.size()) {
+        std::swap(slots[fromIndex], slots[toIndex]);
+    }
+}
 
 bool Inventory::canCraft(ItemId itemId) const {
     for (const auto& recipe : allRecipes) {
@@ -94,6 +124,15 @@ void Inventory::removeIngredientsForCraft(ItemId itemId) {
     }
 }
 
+const std::vector<Item> Inventory::getItems() const {
+    std::vector<Item> result;
+    for (const auto& slot : slots) {
+        if (slot.has_value()) {
+            result.push_back(slot.value());
+        }
+    }
+    return result;
+}
 
 std::string getItemNameFromId(uint8_t id) {
     switch (static_cast<TileType>(id)) {
@@ -101,9 +140,18 @@ std::string getItemNameFromId(uint8_t id) {
         case TileType::Water:  return "Eau";
         case TileType::Rock:   return "Pierre";
         case TileType::Tree:   return "Bois";
-        case TileType::Desert: return "Sable";
-        case TileType::Road:   return "Route";
+        case TileType::CraftingTable: return "CraftingTable";
+        
         default: return "Inconnu";
     }
 }
 
+
+ItemCategory getItemCategoryFromId(uint8_t id) {
+    switch (id) {
+        case 2: return ItemCategory::Resource;       // Exemple : Stone
+        case 3: return ItemCategory::Resource;    // Exemple : Wood
+        case 4: return ItemCategory::Block;        // Exemple : Crafting Table
+        default: return ItemCategory::None;
+    }
+}

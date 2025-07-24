@@ -27,9 +27,10 @@ enum class PacketType : uint8_t {
     PlayerPosition =7,
     INVENTORY_SYNC = 8,
     Collect =9,
-    InventoryAction = 10,
+    InventoryMove = 10,
     MapUpdate = 11,
     Craft = 12,
+    PlaceTile=13,
     // ...
 };
 
@@ -63,3 +64,10 @@ std::optional<std::tuple<uint8_t, uint8_t, Cell>> decodeMapUpdatePacket(const ui
 
 std::vector<uint8_t> createCraftPacket(uint8_t playerId,ItemId itemId) ;
 std::optional<std::pair<uint8_t, ItemId>> decodeCraftPacket(const uint8_t* data, size_t size);
+
+
+std::vector<uint8_t> createInventoryMovePacket(uint8_t playerId, size_t fromIndex, size_t toIndex);
+std::optional<std::pair<uint8_t, std::pair<size_t, size_t>>> decodeInventoryMovePacket(const uint8_t* data, size_t size);
+
+std::vector<uint8_t> createPlaceTilePacket(uint8_t playerId, const sf::Vector2i& tile, uint8_t itemId);
+std::optional<std::pair<uint8_t, sf::Vector2i>> decodePlaceTilePacket(const uint8_t* data, size_t size);

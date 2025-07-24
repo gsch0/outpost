@@ -33,6 +33,7 @@ public:
     const ServerMap& getMap() const { return serverMap; }
     void handleCollect(uint8_t playerId, sf::Vector2i tilePos);
     void handleCraft(uint8_t playerId, ItemId craftedItem);
+    void handlePlaceTile(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId);
    
 private:
     void switchPhase();

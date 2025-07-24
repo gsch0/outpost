@@ -94,6 +94,9 @@ void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
                     case static_cast<uint8_t>(TileType::Tree):
                         sprite.setTextureRect({ 6 * TILE_WIDTH, 4 * 32, TILE_WIDTH, 32 });
                         break;
+                    case static_cast<uint8_t>(TileType::CraftingTable):
+                        sprite.setTextureRect({ 9 * TILE_WIDTH, 8 * 32, TILE_WIDTH, 32 });
+                        break;
                     default:
                         sprite.setTextureRect({ 0, 0, TILE_WIDTH, 32 });
                         break;

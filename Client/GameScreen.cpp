@@ -24,6 +24,52 @@ GameScreen::~GameScreen() {
     std::cout << "Lobby shutting down.\n";
 }
 
+std::optional<Item> GameScreen::getClickedItem(
+    const Inventory& inventory,
+    sf::Vector2f clickPos,
+    std::function<sf::Vector2f(size_t)> getSlotPosition,
+    float slotSize
+) {
+    for (size_t i = 0; i < inventory.getSize(); ++i) {
+        sf::Vector2f slotPos = getSlotPosition(i);
+        sf::FloatRect bounds(slotPos.x, slotPos.y, slotSize, slotSize);
+
+        const auto& optItem = inventory.getSlot(i);
+        if (bounds.contains(clickPos) && optItem.has_value()) {
+            return optItem;
+        }
+    }
+    return std::nullopt;
+}
+
+
+
+size_t GameScreen::getInventorySlotIndexAtPosition(const sf::Vector2f& pos) const {
+    const int columns = 8;
+    const int rows = 3;
+    const float slotSize = 48.f;
+    const float padding = 10.f;
+    const float slotSpacing = slotSize + padding;
+
+    float totalWidth = columns * slotSpacing - padding;
+    float totalHeight = rows * slotSpacing - padding;
+
+    float startX = (window.getSize().x - totalWidth) / 2.f;
+    float startY = (window.getSize().y - totalHeight) / 2.f;
+
+    for (int j = 0; j < rows; ++j) {
+        for (int i = 0; i < columns; ++i) {
+            sf::Vector2f slotPos(startX + i * slotSpacing, startY + j * slotSpacing);
+            sf::FloatRect slotRect(slotPos, sf::Vector2f(slotSize, slotSize));
+            if (slotRect.contains(pos)) {
+                return j * columns + i;
+            }
+        }
+    }
+    return SIZE_MAX; // Aucun slot trouvé
+}
+
+
 void GameScreen::handleEvent(sf::Event& event) {
     if (event.type == sf::Event::GainedFocus) {
         windowHasFocus = true;
@@ -32,16 +78,119 @@ void GameScreen::handleEvent(sf::Event& event) {
     }else if (event.type == sf::Event::KeyPressed) {
         if (event.key.code == sf::Keyboard::Tab) {
             inventoryOpen = !inventoryOpen; // Toggle l'état de l'inventaire
-            std::cout << (inventoryOpen ? "Inventory opened" : "Inventory closed") << std::endl;
+            // std::cout << (inventoryOpen ? "Inventory opened" : "Inventory closed") << std::endl;
         }
-    }else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left) {
+        else if (event.key.code == sf::Keyboard::Num1) {
+        useHotbarItem(0);
+        } else if (event.key.code == sf::Keyboard::Num2) {
+            useHotbarItem(1);
+        } else if (event.key.code == sf::Keyboard::Num3) {
+            useHotbarItem(2);
+        } else if (event.key.code == sf::Keyboard::Num4) {
+            useHotbarItem(3);
+        } else if (event.key.code == sf::Keyboard::Num5) {
+            useHotbarItem(4);
+        }
+    }else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left ) {
         sf::Vector2f clickPos = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
         handleClick(clickPos);
     }
+
+    switch (event.type) {
+        case sf::Event::MouseButtonPressed:
+            if (event.mouseButton.button == sf::Mouse::Left && inventoryOpen) {
+                sf::View oldView = window.getView();
+                window.setView(window.getDefaultView());
+                sf::Vector2f clickPos = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+                window.setView(oldView);
+
+                // Cherche l'item cliqué dans l'inventaire
+                auto clickedItemOpt = getClickedItem(
+                    localPlayer->getInventory(),
+                    clickPos,
+                    [this](size_t index) { return getSlotPosition(index); }, // lambda pour désambiguïser
+                    slotSize
+                );
+
+                
+
+                if (clickedItemOpt && clickedItemOpt->quantity > 0) {
+                    draggedItem = *clickedItemOpt;
+                    draggedFromIndex = getInventorySlotIndexAtPosition(clickPos);
+                    dragOffset = clickPos - getSlotPosition(draggedFromIndex);
+                    isDragging = true;
+
+                    
+                } else {
+                    isDragging = false;
+                }
+            }
+            break;
+
+        case sf::Event::MouseMoved:
+            // Rien à faire ici, le rendu dynamique du sprite suit la souris dans ShowInventory()
+            break;
+
+        case sf::Event::MouseButtonReleased:
+            if (event.mouseButton.button == sf::Mouse::Left && isDragging) {
+                if (dragDropCooldownClock.getElapsedTime().asSeconds() >= dragDropCooldown) {
+                    sf::View oldView = window.getView();
+                    window.setView(window.getDefaultView());
+                    sf::Vector2f releasePos = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+                    window.setView(oldView);
+
+                    // Vérifie si le drop est dans la hotbar
+                    int hotbarIndex = getHotbarSlotIndexAtPosition(releasePos);
+                    if (hotbarIndex != -1) {
+                        assignItemToHotbar(hotbarIndex, draggedFromIndex);
+                        std::cout << "Item déplacé dans la hotbar au slot " << hotbarIndex << "\n";
+                    } else {
+                        // Sinon, déplace l'item dans l'inventaire
+                        size_t targetIndex = getInventorySlotIndexAtPosition(releasePos);
+                        localPlayer->getInventory().moveItem(draggedFromIndex, targetIndex);
+
+                        if (targetIndex != draggedFromIndex) {
+                            auto movePacket = createInventoryMovePacket(id, draggedFromIndex, targetIndex);
+                            client->sendReliable(movePacket);
+                        }
+                    }
+
+                    dragDropCooldownClock.restart();
+                }
+
+
+                // Réinitialise toujours l'état de drag, même si on a cliqué sur le même slot
+                isDragging = false;
+                draggedItem = Item(); // vide
+                draggedFromIndex = -1;
+            }
+            break;
+
+        default:
+            break;
 }
 
+   
+}
+int GameScreen::getHotbarSlotIndexAtPosition(const sf::Vector2f& pos) const {
+    const float slotSize = 48.f;
+    const float padding = 10.f;
+    const float hotbarWidth = Hotbar::SLOT_COUNT * (slotSize + padding) - padding;
+    const float startX = (window.getSize().x - hotbarWidth) / 2.f;
+    const float startY = window.getSize().y - slotSize - 20.f; // Position en bas de l'écran
+
+    for (int i = 0; i < Hotbar::SLOT_COUNT; ++i) {
+        sf::Vector2f slotPos(startX + i * (slotSize + padding), startY);
+        sf::FloatRect slotRect(slotPos, sf::Vector2f(slotSize, slotSize));
+        if (slotRect.contains(pos)) {
+            return i; // Retourne l'index du slot de la hotbar
+        }
+    }
+    return -1; // Aucun slot trouvé
+}
 void GameScreen::handleClick(const sf::Vector2f& clickPos) {
     // Convertit la position du clic en coordonnées de tuile
+    if (inventoryOpen) return;
     auto tile = IsoUtils::getTilePosition(clickPos);
     auto& map = clientMap.getMap();  // Récupère la référence à la carte actuelle
 
@@ -54,6 +203,12 @@ void GameScreen::handleClick(const sf::Vector2f& clickPos) {
     // Récupère le type de la tuile
     auto tileType = map[tile.y][tile.x].getTopTile()->type;
 
+    if (static_cast<TileType>(tileType)==TileType::Grass&& getItemCategoryFromId(itemSelectitem.id) == ItemCategory::Block) {
+        auto packet = createPlaceTilePacket(id, tile, itemSelectitem.id);
+        client->sendReliable(packet);
+        return;
+       
+    }
     // Affiche le type de la tuile
     
     if (static_cast<int>(tileType) != 0){
@@ -97,33 +252,52 @@ inline sf::IntRect getItemTextureRect(uint8_t id) {
     return sf::IntRect(x, y, iconSize, iconSize);
 }
 
+sf::Vector2f GameScreen::getSlotPosition(size_t index) const {
+    const int columns = 8;
+    const int rows = 3;
+    const float slotSize = 48.f;
+    const float padding = 10.f;
+    const float slotSpacing = slotSize + padding;
+
+    float totalWidth = columns * slotSpacing - padding;
+    float totalHeight = rows * slotSpacing - padding;
+
+    float startX = (window.getSize().x - totalWidth) / 2.f;
+    float startY = (window.getSize().y - totalHeight) / 2.f;
+
+    int col = index % columns;
+    int row = index / columns;
+
+    return sf::Vector2f(startX + col * slotSpacing, startY + row * slotSpacing);
+}
+
+
 void GameScreen::ShowInventory() {
     if (clickCooldownClock.getElapsedTime().asSeconds() >= clickCooldown) {
         canClick = true;
     }
 
     const Inventory& inventory = localPlayer->getInventory();
-    
+
+    // Arrière-plan de l'inventaire
     sf::RectangleShape inventoryBox(sf::Vector2f(window.getSize().x, window.getSize().y));
-    inventoryBox.setFillColor(sf::Color(50, 50, 50, 200)); // Couleur semi-transparente
+    inventoryBox.setFillColor(sf::Color(50, 50, 50, 200));
     inventoryBox.setPosition(0.f, 0.f);
     window.draw(inventoryBox);
 
-    float recipeStartY = 0.f; // Position verticale sous l'inventaire
+    // ----------------------------
+    // Affichage des recettes (inchangé)
+    // ----------------------------
+    float recipeStartY = 0.f;
     float recipeX = 0.f;
-
     float iconSize = 48.f;
     float spacing = 8.f;
 
     for (const auto& recipe : allRecipes) {
         float x = recipeX;
 
-        
-
-        // Résultat
         sf::Sprite resultSprite;
         resultSprite.setTexture(itemTexture);
-        
         switch (static_cast<int>(recipe.result)) {
             case 2:
                 resultSprite.setTextureRect({0 * 48, 0 * 48, 48, 48});
@@ -134,27 +308,24 @@ void GameScreen::ShowInventory() {
             case 4:
                 resultSprite.setTextureRect({0 * 48, 1 * 48, 48, 48});
                 break;
-            // Ajoute d'autres cases si nécessaire
         }
 
         resultSprite.setPosition(x, recipeStartY);
-        resultSprite.setScale(1.5f, 1.5f); // Ajuste la taille de l'icône
+        resultSprite.setScale(1.5f, 1.5f);
         window.draw(resultSprite);
 
-        // Quantité résultat
         sf::Text resQtyText;
         resQtyText.setFont(font);
         resQtyText.setCharacterSize(12);
         resQtyText.setFillColor(sf::Color::White);
         resQtyText.setString("x" + std::to_string(recipe.resultQuantity));
-        resQtyText.setPosition(x+35.f*1.5, recipeStartY + iconSize);
+        resQtyText.setPosition(x + 35.f * 1.5, recipeStartY + iconSize);
         window.draw(resQtyText);
 
         sf::FloatRect resultBounds = resultSprite.getGlobalBounds();
         sf::Vector2i mousePos = sf::Mouse::getPosition(window);
 
         if (resultBounds.contains(static_cast<sf::Vector2f>(mousePos))) {
-            // Afficher l'infobulle avec les ingrédients
             std::string tooltipText = "Craft:\n";
             for (const auto& ingredient : recipe.ingredients) {
                 tooltipText += "- " + getItemNameFromId(static_cast<uint8_t>(ingredient.first)) + " x" + std::to_string(ingredient.second) + "\n";
@@ -178,32 +349,22 @@ void GameScreen::ShowInventory() {
             window.draw(tooltipBox);
             window.draw(tooltip);
 
-            if (sf::Mouse::isButtonPressed(sf::Mouse::Left)&&canClick) {
-                // Ici, on détecte un clic gauche : lancer le craft
-                std::cout << "Clique détecté sur l'item crafté : "
-                        << static_cast<int>(recipe.result) << std::endl;
-                
-                auto craftPacket = createCraftPacket(static_cast<uint8_t>(id),recipe.result);
+            if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && canClick) {
+                std::cout << "Clique détecté sur l'item crafté : " << static_cast<int>(recipe.result) << std::endl;
+                auto craftPacket = createCraftPacket(static_cast<uint8_t>(id), recipe.result);
                 client->sendReliable(craftPacket);
                 canClick = false;
-
                 clickCooldownClock.restart();
-
-
-                //static_cast<int>(recipe.result)
             }
         }
 
-        // Décaler vers le bas pour la prochaine recette
         recipeStartY += iconSize + 25.f;
         x += 20.f;
-
     }
 
-    
-
-
-
+    // ----------------------------
+    // Affichage de l'inventaire
+    // ----------------------------
     const int columns = 8;
     const int rows = 3;
     const float slotSize = 48.f;
@@ -212,54 +373,61 @@ void GameScreen::ShowInventory() {
 
     float totalWidth = columns * slotSpacing - padding;
     float totalHeight = rows * slotSpacing - padding;
-
     float startX = (window.getSize().x - totalWidth) / 2.f;
     float startY = (window.getSize().y - totalHeight) / 2.f;
 
-    const std::vector<Item>& items = inventory.getItems();
-
-    
-
-    size_t itemIndex = 0;
+    size_t slotIndex = 0;
     for (int j = 0; j < rows; ++j) {
         for (int i = 0; i < columns; ++i) {
             sf::Vector2f pos(startX + i * slotSpacing, startY + j * slotSpacing);
 
-            // Dessiner la case
+            // Dessine la case
             sf::RectangleShape itemBox(sf::Vector2f(slotSize, slotSize));
             itemBox.setPosition(pos);
             itemBox.setFillColor(sf::Color::White);
             itemBox.setOutlineColor(sf::Color(150, 150, 150));
             itemBox.setOutlineThickness(2.f);
             window.draw(itemBox);
+            
+           
+        }
+    }
 
-            // Si un item est présent, l'afficher
-            if (itemIndex < items.size() && items[itemIndex].quantity > 0) {
-                const Item& item = items[itemIndex];
-               
-                
+    for (int j = 0; j < rows; ++j) {
+        for (int i = 0; i < columns; ++i) {
+            sf::Vector2f pos(startX + i * slotSpacing, startY + j * slotSpacing);
 
-                // Sprite d'icône
+            // Récupère l’item à cet emplacement
+            const std::optional<Item>& optItem = inventory.getSlot(slotIndex);
+            if (optItem && optItem->quantity > 0) {
+                const Item& item = *optItem;
+
                 sf::Sprite itemSprite;
                 itemSprite.setTexture(itemTexture);
-                itemSprite.setColor(sf::Color(255, 255, 255, 255));
-                switch(static_cast<int>(item.id)){
+                switch (static_cast<int>(item.id)) {
                     case 2:
-                        itemSprite.setTextureRect({ 0*48, 0 * 48, 48, 48 });
+                        itemSprite.setTextureRect({0 * 48, 0 * 48, 48, 48});
                         break;
                     case 3:
-                        itemSprite.setTextureRect({1* 48, 0 * 48, 48, 48 });
+                        itemSprite.setTextureRect({1 * 48, 0 * 48, 48, 48});
                         break;
                     case 4:
                         itemSprite.setTextureRect({0 * 48, 1 * 48, 48, 48});
                         break;
-                
+                    default:
+                        itemSprite.setTextureRect({0, 0, 48, 48});
+                        break;
                 }
-                itemSprite.setPosition(pos);
-                window.draw(itemSprite);
-                
 
-                    // Texte (quantité)
+                if (isDragging && draggedFromIndex == slotIndex) {
+                    sf::Vector2f mousePos = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+                    itemSprite.setPosition(mousePos - dragOffset);
+                } else {
+                    itemSprite.setPosition(pos);
+                }
+
+                window.draw(itemSprite);
+
                 sf::Text itemText;
                 itemText.setFont(font);
                 itemText.setCharacterSize(12);
@@ -267,15 +435,103 @@ void GameScreen::ShowInventory() {
                 itemText.setString("x" + std::to_string(item.quantity));
                 itemText.setPosition(pos.x + 2, pos.y + slotSize - 14);
                 window.draw(itemText);
-
-                // TODO: Si tu as une icône, tu peux dessiner un sprite ici
             }
 
-            ++itemIndex;
+            ++slotIndex;
+        }
+        
+    }
+}
+
+
+void GameScreen::assignItemToHotbar(int hotbarIndex, size_t inventoryIndex) {
+    if (localPlayer) {
+        localPlayer->hotbar.assignSlotToHotbar(hotbarIndex, inventoryIndex);
+        std::cout << "Slot " << inventoryIndex << " de l'inventaire assigné au slot " << hotbarIndex << " de la hotbar.\n";
+    }
+}
+
+void GameScreen::renderHotbar() {
+    const float slotSize = 48.f;
+    const float padding = 10.f;
+    const float hotbarWidth = Hotbar::SLOT_COUNT * (slotSize + padding) - padding;
+    const float startX = (window.getSize().x - hotbarWidth) / 2.f;
+    const float startY = window.getSize().y - slotSize - 20.f; // Position en bas de l'écran
+
+    for (int i = 0; i < Hotbar::SLOT_COUNT; ++i) {
+        sf::Vector2f pos(startX + i * (slotSize + padding), startY);
+
+        // Dessiner la case
+        sf::RectangleShape slotBox(sf::Vector2f(slotSize, slotSize));
+        slotBox.setPosition(pos);
+        slotBox.setFillColor(sf::Color::White);
+        if (i == itemSelect) {
+           slotBox.setOutlineColor(sf::Color(150, 0, 0));
+            slotBox.setOutlineThickness(3.f);
+        }else {
+            slotBox.setOutlineColor(sf::Color(150, 150, 150));
+            slotBox.setOutlineThickness(2.f);
+        }
+        
+        window.draw(slotBox);
+
+        // Si un slot est lié à un item de l'inventaire, dessiner son sprite
+        const HotbarSlot& hotbarSlot = localPlayer->hotbar.getSlot(i);
+        if (!hotbarSlot.isEmpty()) {
+            const Inventory& inventory = localPlayer->getInventory();
+            const std::optional<Item>& optItem = inventory.getSlot(hotbarSlot.inventoryIndex);
+
+            if (optItem && optItem->quantity > 0) {
+                const Item& item = *optItem;
+
+                sf::Sprite itemSprite;
+                itemSprite.setTexture(itemTexture);
+                switch (optItem->id) {
+                    case 2:
+                        itemSprite.setTextureRect({0 * 48, 0 * 48, 48, 48});
+                        break;
+                    case 3:
+                        itemSprite.setTextureRect({1 * 48, 0 * 48, 48, 48});
+                        break;
+                    case 4:
+                        itemSprite.setTextureRect({0 * 48, 1 * 48, 48, 48});
+                        break;
+                }
+                itemSprite.setPosition(pos);
+                window.draw(itemSprite);
+
+                // Afficher la quantité
+                sf::Text itemText;
+                itemText.setFont(font);
+                itemText.setCharacterSize(12);
+                itemText.setFillColor(sf::Color::Black);
+                itemText.setString("x" + std::to_string(item.quantity));
+                itemText.setPosition(pos.x + 2, pos.y + slotSize - 14);
+                window.draw(itemText);
+            }
         }
     }
 }
 
+
+void GameScreen::useHotbarItem(int hotbarIndex) {
+    if (localPlayer) {
+        const HotbarSlot& hotbarSlot = localPlayer->hotbar.getSlot(hotbarIndex);
+        if (!hotbarSlot.isEmpty()) {
+            const Inventory& inventory = localPlayer->getInventory();
+            const std::optional<Item>& optItem = inventory.getSlot(hotbarSlot.inventoryIndex);
+
+            if (optItem && optItem->quantity > 0) {
+                const Item& item = *optItem;
+                // std::cout << "Utilisation de l'item " << item.id << " depuis la hotbar.\n";
+                // std::cout<<static_cast<int>(getItemCategoryFromId(item.id)) << std::endl;
+                itemSelect =hotbarIndex;
+                itemSelectitem = item;
+                // Ajoute ici la logique pour utiliser l'item (exemple : envoyer un paquet au serveur)
+            }
+        }
+    }
+}
 
 void GameScreen::render() {
     
@@ -301,8 +557,14 @@ void GameScreen::render() {
         // Restaure la caméra du jeu
         window.setView(oldView);
     }
+    sf::View oldView = window.getView();
+    window.setView(window.getDefaultView());
+    renderHotbar();
+    window.setView(oldView);
     
 }
+
+
 
 void GameScreen::updatePlayerPosition(int playerId, const sf::Vector2f& position) {
     

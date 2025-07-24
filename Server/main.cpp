@@ -25,13 +25,16 @@ int main() {
         }
     };
     server.onCraftReceived = [&](uint8_t playerId, ItemId craftedItem) {
-        std::cout<<"CAAAAAAAAAAAAAA";
         game->handleCraft(playerId, craftedItem);
        
         
     };
 
-
+    server.onPlaceTileReceived = [&](uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId) {
+        if (game) {
+            game->handlePlaceTile(playerId, tilePos, itemId);
+        }
+    };
     while (true) {
         server.pollEvents();
         if (game){

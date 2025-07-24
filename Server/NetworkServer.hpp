@@ -27,6 +27,7 @@ public:
     std::function<void()> onGameStart;
     std::function<void(uint8_t playerId,ItemId craftedItem)>onCraftReceived;
     std::function<void(uint8_t playerId, sf::Vector2i tilePos)> onCollectReceived;
+    std::function<void(uint8_t playerId,sf::Vector2i tilePos, uint8_t itemId)>onPlaceTileReceived;
     void stop();
     void sendMap(const std::vector<uint8_t>& serializedMapData) ;
     PlayerInfo& getPlayerInfo(uint8_t playerId);

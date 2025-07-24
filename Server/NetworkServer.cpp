@@ -92,7 +92,7 @@ void NetworkServer::handleConnect(ENetPeer* peer) {
     info.peer = peer;
     info.inventory= Inventory(); // Initialize inventory for the new player
     connectedPlayers[peer] = info;
-    playersById[info.id] = info;
+    playersById[info.id] = connectedPlayers[peer];
 
     auto packetData = createIdPacket(info.id);
     ENetPacket* packet = enet_packet_create(packetData.data(), packetData.size(), ENET_PACKET_FLAG_RELIABLE);
@@ -188,8 +188,8 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
             if (result) {
                 uint8_t playerId = result->first;
                 ItemId craftedItem = result->second;
-                std::cout << "Craft request from player ID: " << static_cast<int>(playerId)
-                        << ", wants to craft item ID: " << static_cast<int>(craftedItem) << std::endl;
+                // std::cout << "Craft request from player ID: " << static_cast<int>(playerId)
+                //         << ", wants to craft item ID: " << static_cast<int>(craftedItem) << std::endl;
                 
                 onCraftReceived(playerId, craftedItem);    
                 // Tu peux ici ajouter la logique pour vérifier si le joueur a les bons ingrédients,
@@ -197,7 +197,39 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
             }
             break;
         }
+        case PacketType::InventoryMove: {
+            auto result = decodeInventoryMovePacket(data, size);
+            if (result) {
+                uint8_t playerId = result->first;
+                size_t fromIndex = result->second.first;
+                size_t toIndex = result->second.second;
+                // std::cout << "Inventory move request from player ID: " << static_cast<int>(playerId)
+                //           << ", moving item from index " << fromIndex << " to index " << toIndex << std::endl;
+                
+                auto& playerInfo = getPlayerInfo(playerId);
+                Inventory& inventory = playerInfo.inventory;
+                inventory.moveItem(fromIndex, toIndex);
+                
 
+                auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);
+                sendToPlayer(playerId, inventoryPacket);
+
+            }
+            break;
+        }
+        case PacketType::PlaceTile: {
+            auto result = decodePlaceTilePacket(data, size);
+            if (result) {
+                uint8_t playerId = result->first;
+                sf::Vector2i tilePos = result->second;
+                uint8_t itemId = data[2]; // ID de l'item à placer
+                // Appelle le callback pour déléguer la logique à `Game`
+                if (onPlaceTileReceived) {
+                    onPlaceTileReceived(playerId, tilePos,itemId);
+                }
+            }
+            break;
+        }
         default:{
             std::cout << ">> Paquet inconnu reçu (type: " << static_cast<int>(type) << ")\n";
             break;

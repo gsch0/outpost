@@ -185,9 +185,15 @@ std::vector<uint8_t> createInventorySyncPacket(const Inventory& inventory) {
     packet.push_back(static_cast<uint8_t>(PacketType::INVENTORY_SYNC));
     packet.push_back(static_cast<uint8_t>(inventory.getSize())); // Taille de l'inventaire
 
-    for (const auto& item : inventory.getItems()) {
-        packet.push_back(item.id);
-        packet.push_back(item.quantity);
+    for (size_t i = 0; i < inventory.getSize(); ++i) {
+        const auto& slot = inventory.getSlot(i);
+        if (slot.has_value()) {
+            packet.push_back(slot->id);
+            packet.push_back(slot->quantity);
+        } else {
+            packet.push_back(0); // 0 = aucun item
+            packet.push_back(0); // quantité nulle
+        }
     }
 
     return packet;
@@ -200,14 +206,17 @@ std::optional<Inventory> decodeInventorySyncPacket(const uint8_t* data, size_t s
 
     uint8_t inventorySize = data[1];
     size_t expectedSize = 2 + inventorySize * 2;
-    if (size < expectedSize) return std::nullopt;  // Vérification taille minimale attendue
+    if (size < expectedSize) return std::nullopt;
 
-    Inventory inventory;
+    Inventory inventory(inventorySize);  // Initialise avec le bon nombre de slots
+
     size_t index = 2;
-    for (uint8_t i = 0; i < inventorySize; ++i) {
+    for (size_t i = 0; i < inventorySize; ++i) {
         uint8_t itemId = data[index++];
         uint8_t quantity = data[index++];
-        inventory.addItem(Item(itemId, quantity));
+        if (itemId != 0 && quantity > 0) {
+            inventory.setSlot(i, Item(itemId, quantity));
+        }
     }
 
     return inventory;
@@ -293,4 +302,46 @@ std::optional<std::pair<uint8_t, ItemId>> decodeCraftPacket(const uint8_t* data,
     ItemId itemId = static_cast<ItemId>(data[2]);
 
     return std::make_pair(playerId, itemId);
+}
+
+std::vector<uint8_t> createInventoryMovePacket(uint8_t playerId, size_t fromIndex, size_t toIndex) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::InventoryMove));
+    packet.push_back(playerId);
+    packet.push_back(static_cast<uint8_t>(fromIndex));
+    packet.push_back(static_cast<uint8_t>(toIndex));
+    return packet;
+}
+std::optional<std::pair<uint8_t, std::pair<size_t, size_t>>> decodeInventoryMovePacket(const uint8_t* data, size_t size) {
+    if (size < 4) return std::nullopt; // Besoin de type + playerId + fromIndex + toIndex
+
+    if (data[0] != static_cast<uint8_t>(PacketType::InventoryMove)) return std::nullopt;
+
+    uint8_t playerId = data[1];
+    size_t fromIndex = static_cast<size_t>(data[2]);
+    size_t toIndex = static_cast<size_t>(data[3]);
+
+    return std::make_pair(playerId, std::make_pair(fromIndex, toIndex));
+}
+std::vector<uint8_t> createPlaceTilePacket(uint8_t playerId, const sf::Vector2i& tile, uint8_t itemId) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::PlaceTile)); // Type du paquet
+    packet.push_back(playerId);
+    packet.push_back(static_cast<uint8_t>(itemId)); // ID de l'item à placer
+    packet.push_back(static_cast<uint8_t>(tile.x)); // Position X
+    packet.push_back(static_cast<uint8_t>(tile.y)); // Position Y
+    return packet;
+}
+std::optional<std::pair<uint8_t, sf::Vector2i>> decodePlaceTilePacket(const uint8_t* data, size_t size) {
+    if (size < 5) return std::nullopt; // Besoin de type + playerId + itemId + x + y
+
+    if (data[0] != static_cast<uint8_t>(PacketType::PlaceTile)) return std::nullopt;
+
+    uint8_t playerId = data[1];
+    uint8_t itemId = data[2]; // ID de l'item
+    sf::Vector2i tile;
+    tile.x = data[3];
+    tile.y = data[4];
+
+    return std::make_pair(playerId, tile);
 }

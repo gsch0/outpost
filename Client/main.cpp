@@ -51,7 +51,9 @@ int main() {
 
     networkClient.onInventorySyncReceived = [&](const Inventory& inventory) {
         if (gameScreen) {
+            
             gameScreen->getLocalPlayer()->setInventory(inventory);
+            
             
         } else {
             pendingInventory = inventory;

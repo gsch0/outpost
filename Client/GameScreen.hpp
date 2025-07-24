@@ -13,9 +13,15 @@
 #include "ClientMap.hpp"
 #include <optional>
 #include "../Network/Inventory.hpp"
+
 // struct PlayerInfo {
 //     Player player;
 // };
+
+struct ItemDrawInfo {
+    const Item* item;
+    sf::Vector2f position;
+};
 
 class NetworkClient;
 class GameScreen {
@@ -32,12 +38,26 @@ public:
     void initPlayer(const sf::Vector2f& spawnPosition);
     void ShowInventory();
     void handleClick(const sf::Vector2f& clickPos);
+    void assignItemToHotbar(int hotbarIndex, size_t inventoryIndex);
+    void renderHotbar();
+    int getHotbarSlotIndexAtPosition(const sf::Vector2f& pos) const;
+    
+    std::optional<Item> getClickedItem(
+        const Inventory& inventory,
+        sf::Vector2f mousePos,
+        std::function<sf::Vector2f(size_t)> getSlotPosition,
+        float slotSize
+    );
+    sf::Vector2f getSlotPosition(size_t index) const;
+    size_t getInventorySlotIndexAtPosition(const sf::Vector2f& pos) const;
     std::optional<Player>& getLocalPlayer() {
         return localPlayer;
     }
     ClientMap& getClientMap() {
         return clientMap;
     }
+    void useHotbarItem(int hotbarIndex);
+    
 private:
     sf::RenderWindow& window;
     bool inventoryOpen = false;
@@ -57,4 +77,14 @@ private:
     sf::Clock clickCooldownClock;
     bool canClick = true;
     float clickCooldown = 0.3f;
+    int itemSelect = 0; // Index of the selected item in the hotbar
+    Item draggedItem;
+    int draggedFromIndex = -1;
+    sf::Vector2f dragOffset;
+    bool isDragging = false;
+    Item itemSelectitem;
+    float slotSize = 48.f;
+
+    sf::Clock dragDropCooldownClock;
+    float dragDropCooldown = 0.2f; 
 };
