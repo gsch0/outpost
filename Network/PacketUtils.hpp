@@ -31,8 +31,15 @@ enum class PacketType : uint8_t {
     MapUpdate = 11,
     Craft = 12,
     PlaceTile=13,
+    GamePhase = 14, // Nouveau type de paquet pour la phase du jeu
     // ...
 };
+
+enum class GamePhase {
+    Day,
+    Night
+};
+
 
 
 struct CollectPacketData {
@@ -77,3 +84,6 @@ std::optional<std::pair<uint8_t, std::pair<size_t, size_t>>> decodeInventoryMove
 
 std::vector<uint8_t> createPlaceTilePacket(uint8_t playerId, const sf::Vector2i& tile, uint8_t itemId);
 std::optional<std::pair<uint8_t, sf::Vector2i>> decodePlaceTilePacket(const uint8_t* data, size_t size);
+
+std::vector<uint8_t> createPhasePacket(GamePhase phase);
+std::optional<GamePhase> decodePhasePacket(const uint8_t* data, size_t size);

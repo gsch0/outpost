@@ -9,10 +9,8 @@
 #include "NetworkServer.hpp"
 #include <random>
 #include "../Network/ItemId.hpp"
-enum class GamePhase {
-    Day,
-    Night
-};
+#include "../Network/PacketUtils.hpp"
+
 
 struct Player {
     uint32_t id;

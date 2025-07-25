@@ -41,6 +41,11 @@ public:
     void assignItemToHotbar(int hotbarIndex, size_t inventoryIndex);
     void renderHotbar();
     void showCraftingTable();
+    void setGamePhase(GamePhase phase) {
+        currentPhase = phase;
+        std::cout << "Game phase set to: " << static_cast<int>(currentPhase) << std::endl;
+    }
+
     int getHotbarSlotIndexAtPosition(const sf::Vector2f& pos) const;
     
     std::optional<Item> getClickedItem(
@@ -60,6 +65,7 @@ public:
     void useHotbarItem(int hotbarIndex);
     
 private:
+    GamePhase currentPhase = GamePhase::Day; // Phase actuelle du jeu
     sf::RenderWindow& window;
     bool inventoryOpen = false;
     std::atomic<bool>& networkRunning;
@@ -88,4 +94,10 @@ private:
     bool craftingTableOpen = false;
     sf::Clock dragDropCooldownClock;
     float dragDropCooldown = 0.2f; 
+    float nightAlpha = 0.0f;           // Valeur de transparence actuelle (0 = jour, 128 = nuit)
+    const float maxNightAlpha = 128.0f;
+    const float fadeSpeed = 100.0f;
+    float sunriseAlpha = 0.0f;    // Opacité voile "lever du soleil"
+    const float maxSunriseAlpha = 120.0f;
+    std::chrono::steady_clock::time_point lastUpdateTime;
 };

@@ -8,7 +8,7 @@ GameScreen::GameScreen(sf::RenderWindow& windowRef, std::atomic<bool>& running, 
         std::cerr << "Erreur : police non chargée.\n";
         std::exit(1);
     }
-    
+    lastUpdateTime = std::chrono::steady_clock::now();
     if (!itemTexture.loadFromFile("Assets/items.png")) {
         std::cerr << "Erreur de chargement de items.png\n";
     }else {
@@ -328,6 +328,11 @@ void GameScreen::showCraftingTable() {
     
 
 void GameScreen::update() {
+    auto now = std::chrono::steady_clock::now();
+    std::chrono::duration<float> delta = now - lastUpdateTime;
+    float deltaTime = delta.count(); // en secondes
+    lastUpdateTime = now;
+
     if (localPlayer && windowHasFocus) {
         localPlayer->handleInput(clientMap,window);
         cameraView.setCenter(localPlayer->getPosition());
@@ -340,7 +345,7 @@ void GameScreen::update() {
         player.update();
     }
 
-    auto now = std::chrono::steady_clock::now();
+    
     if (now - lastSendTime >= std::chrono::milliseconds(20)) {
         if (localPlayer) {
             auto moves = localPlayer->getMoves();
@@ -352,6 +357,50 @@ void GameScreen::update() {
         }
         lastSendTime = now;
     }
+    if (currentPhase == GamePhase::Night) {
+    // Assombrissement progressif
+    if (nightAlpha < maxNightAlpha) {
+        nightAlpha += fadeSpeed * deltaTime;
+        if (nightAlpha > maxNightAlpha)
+            nightAlpha = maxNightAlpha;
+    }
+    // Lever du soleil éteint la nuit
+    if (sunriseAlpha > 0.0f) {
+        sunriseAlpha -= fadeSpeed * deltaTime;
+        if (sunriseAlpha < 0.0f)
+            sunriseAlpha = 0.0f;
+        }
+    }
+    else if (currentPhase == GamePhase::Day) {
+        // Nuit diminue
+        if (nightAlpha > 0.0f) {
+            nightAlpha -= fadeSpeed * deltaTime;
+            if (nightAlpha < 0.0f)
+                nightAlpha = 0.0f;
+        }
+        // Lever du soleil augmente progressivement
+        if (sunriseAlpha < maxSunriseAlpha) {
+            sunriseAlpha += fadeSpeed * deltaTime;
+            if (sunriseAlpha > maxSunriseAlpha)
+                sunriseAlpha = maxSunriseAlpha;
+            
+        }
+    }
+    else { // Day
+        // Nuit disparue
+        if (nightAlpha > 0.0f) {
+            nightAlpha -= fadeSpeed * deltaTime;
+            if (nightAlpha < 0.0f)
+                nightAlpha = 0.0f;
+        }
+        // Lever du soleil disparait aussi (ou pas, selon l’effet voulu)
+        if (sunriseAlpha > 0.0f) {
+            sunriseAlpha -= fadeSpeed * deltaTime;
+            if (sunriseAlpha < 0.0f)
+                sunriseAlpha = 0.0f;
+        }
+    }
+
 }
 inline sf::IntRect getItemTextureRect(uint8_t id) {
     int iconSize = 48;
@@ -618,7 +667,19 @@ void GameScreen::render() {
     
     window.setView(cameraView);
     clientMap.render(window, cameraView);
+    if (nightAlpha > 0.0f) {
+        sf::View oldView = window.getView();
+        window.setView(window.getDefaultView());
 
+        sf::RectangleShape overlay(sf::Vector2f(window.getSize().x, window.getSize().y));
+        overlay.setFillColor(sf::Color(0, 0, 0, static_cast<sf::Uint8>(nightAlpha)));
+        window.draw(overlay);
+
+        window.setView(oldView);
+    }
+
+   
+    
     for (auto& player : remotePlayers) {
         player.render(window);
     }

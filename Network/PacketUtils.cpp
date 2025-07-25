@@ -420,3 +420,20 @@ std::optional<std::pair<uint8_t, sf::Vector2i>> decodePlaceTilePacket(const uint
 
     return std::make_pair(playerId, tile);
 }
+
+
+std::vector<uint8_t> createPhasePacket(GamePhase phase) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::GamePhase));
+    packet.push_back(static_cast<uint8_t>(phase)); // Envoie le type de phase
+    return packet;
+}
+
+std::optional<GamePhase> decodePhasePacket(const uint8_t* data, size_t size) {
+    if (size < 2) return std::nullopt; // Besoin de type + phase
+
+    if (data[0] != static_cast<uint8_t>(PacketType::GamePhase)) return std::nullopt;
+
+    GamePhase phase = static_cast<GamePhase>(data[1]);
+    return phase;
+}

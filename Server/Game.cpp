@@ -2,7 +2,7 @@
 #include <iostream>
 
 Game::Game(NetworkServer* server)
-    : currentPhase(GamePhase::Day), phaseTimer(60.0f),serverMap(), server(server){
+    : currentPhase(GamePhase::Day), phaseTimer(5.0f),serverMap(), server(server){
 
     
    
@@ -14,8 +14,11 @@ Game::Game(NetworkServer* server)
 
 
 void Game::update(float deltaTime) {
+    
+
     phaseTimer -= deltaTime;
     if (phaseTimer <= 0.0f) {
+        std::cout<< "Switching phase...\n";
         switchPhase();
     }
 }
@@ -184,6 +187,9 @@ void Game::switchPhase() {
     } else {
         currentPhase = GamePhase::Day;
     }
-    phaseTimer = 60.0f;
+    auto phasePacket = createPhasePacket(currentPhase);
+    server->broadcast(phasePacket);
+
+    phaseTimer = 5.0f;
     std::cout << "Phase switched to " << (currentPhase == GamePhase::Day ? "Day" : "Night") << ".\n";
 }

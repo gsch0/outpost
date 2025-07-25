@@ -67,6 +67,12 @@ int main() {
            
         }
     };
+    networkClient.onGamePhaseReceived = [&](GamePhase phase) {
+        if (gameScreen) {
+            gameScreen->setGamePhase(phase);
+           
+        }
+    };
     while (window.isOpen()) {
         sf::Event event;
         while (window.pollEvent(event)) {

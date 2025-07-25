@@ -178,6 +178,19 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         }
                         break;
                     }
+                    case PacketType::GamePhase:{
+                        auto decoded = decodePhasePacket(data, size);
+                        if (decoded) {
+                            GamePhase phase = *decoded;
+                            onGamePhaseReceived(phase);
+                            std::cout << "Game phase received: " << (phase == GamePhase::Day ? "Day" : "Night") << std::endl;
+                            // Traitez la phase du jeu ici
+                        } else {
+                            std::cout << "Erreur décodage GamePhase" << std::endl;
+                          
+                        }
+                        break;
+                    }
                     default: {
                         std::string message(reinterpret_cast<const char*>(data), size);
                         std::cout << "Message reçu: " << message << std::endl;
