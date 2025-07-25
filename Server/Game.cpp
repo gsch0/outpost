@@ -38,13 +38,48 @@ GamePhase Game::getPhase() const {
 }
 
 
+
+
+sf::Vector2f Game::cartesianToIsometric(int x, int y) {
+    return {
+        (x - y) * (TILE_WIDTH*SCALE / 2.f),
+        (x + y) * (TILE_VISIBLE_HEIGHT*SCALE / 2.f)
+    };
+}
+sf::Vector2i Game::isometricToCartesian(float isoX, float isoY) {
+    float halfTileWidth = TILE_WIDTH * SCALE / 2.f;
+    float halfTileHeight = TILE_VISIBLE_HEIGHT * SCALE / 2.f;
+
+    float x = (isoY / halfTileHeight + isoX / halfTileWidth) / 2.f;
+    float y = (isoY / halfTileHeight - isoX / halfTileWidth) / 2.f;
+
+    return { static_cast<int>(std::floor(x)+1), static_cast<int>(std::floor(y)+1) };
+}
+
+
 void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId, ItemCategory categoryItem) {
     auto& map = getMap();
+    auto& playerInfo = server->getPlayerInfo(playerId);
     Cell& cell = map.getCell(tilePos.x, tilePos.y);
     Tile* topTile = const_cast<Tile*>(cell.getTopTile()); // Non const pour pouvoir modifier
     std::cout<<static_cast<int>(topTile->type);
     if (!topTile) return;
+    
 
+    sf::Vector2i playerTilePos = isometricToCartesian(playerInfo.position.x, playerInfo.position.y);
+    int dx = playerTilePos.x - tilePos.x;
+    int dy = playerTilePos.y - tilePos.y;
+    int distance = std::abs(dx) + std::abs(dy); // distance de Manhattan
+
+    // Définir la distance maximale autorisée (ex: 2 tuiles)
+    constexpr int maxDistance = 2;
+
+    if (distance > maxDistance) {
+        std::cout << "Tile too far to collect.\n";
+        return;
+    }
+    
+    
     static std::random_device rd;
     static std::mt19937 gen(rd());
     std::uniform_int_distribution<> distrib(3, 6);
@@ -83,7 +118,7 @@ void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId,
     if (topTile->hp > 0) return;
 
     // Ajoute l'objet à l'inventaire du joueur
-    auto& playerInfo = server->getPlayerInfo(playerId);
+    
     uint8_t tileId = static_cast<uint8_t>(topTile->type);
     uint8_t quantity = 1;
 

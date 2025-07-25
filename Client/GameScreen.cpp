@@ -86,7 +86,7 @@ void GameScreen::handleEvent(sf::Event& event) {
             // std::cout << (inventoryOpen ? "Inventory opened" : "Inventory closed") << std::endl;
         }
         else if (event.key.code == sf::Keyboard::Num1) {
-        useHotbarItem(0);
+            useHotbarItem(0);
         } else if (event.key.code == sf::Keyboard::Num2) {
             useHotbarItem(1);
         } else if (event.key.code == sf::Keyboard::Num3) {
@@ -96,6 +96,34 @@ void GameScreen::handleEvent(sf::Event& event) {
         } else if (event.key.code == sf::Keyboard::Num5) {
             useHotbarItem(4);
         }
+
+        if (inventoryOpen){
+            sf::View oldView = window.getView();
+            window.setView(window.getDefaultView());
+            sf::Vector2i pixelPos = sf::Mouse::getPosition(window);
+            sf::Vector2f mousePos = window.mapPixelToCoords(pixelPos);
+            window.setView(oldView);
+
+            int hoveredIndex = getInventorySlotIndexAtPosition(mousePos);
+            if (hoveredIndex>=0){
+                if (event.key.code == sf::Keyboard::Num1) {
+                    assignItemToHotbar(0, hoveredIndex);
+                } else if (event.key.code == sf::Keyboard::Num2) {
+                    assignItemToHotbar(1, hoveredIndex);
+                } else if (event.key.code == sf::Keyboard::Num3) {
+                    assignItemToHotbar(2, hoveredIndex);
+                } else if (event.key.code == sf::Keyboard::Num4) {
+                    assignItemToHotbar(3, hoveredIndex);
+                } else if (event.key.code == sf::Keyboard::Num5) {
+                    assignItemToHotbar(4, hoveredIndex);
+                }
+
+
+
+            }
+        }
+        
+
     }
     else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Right ) {
         sf::Vector2f clickPos = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
