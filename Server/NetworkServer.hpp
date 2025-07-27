@@ -31,6 +31,8 @@ public:
     void stop();
     void sendMap(const std::vector<std::vector<Cell>>& map) ;
     PlayerInfo& getPlayerInfo(uint8_t playerId);
+    const std::map<int, PlayerInfo>& getPlayersById() const { return playersById; }
+    std::map<int, PlayerInfo>& getPlayersById() { return playersById; }
 
 private:
     ENetHost* server = nullptr;

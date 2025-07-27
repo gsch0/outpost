@@ -2,7 +2,7 @@
 #include <iostream>
 
 Game::Game(NetworkServer* server)
-    : currentPhase(GamePhase::Day), phaseTimer(5.0f),serverMap(), server(server){
+    : currentPhase(GamePhase::Day), phaseTimer(5.0f),serverMap(), server(server), spawnTimer(spawnCooldown){
 
     
    
@@ -11,20 +11,72 @@ Game::Game(NetworkServer* server)
 
 }
 
+sf::Vector2f Game::getRandomPositionAround(const sf::Vector2f& center, float radius) {
+    static std::random_device rd;
+    static std::mt19937 gen(rd());
+
+    std::uniform_real_distribution<float> angleDist(0.f, 2.f * static_cast<float>(PI));
+    std::uniform_real_distribution<float> distanceDist(0.f, 1.f); // entre 0 et 1
+
+    float angle = angleDist(gen);
+    float distance = std::sqrt(distanceDist(gen)) * radius;
+
+    float dx = std::cos(angle) * distance;
+    float dy = std::sin(angle) * distance;
+
+    return { center.x + dx, center.y + dy };
+}
+
 
 
 void Game::update(float deltaTime) {
     
 
     phaseTimer -= deltaTime;
+    spawnTimer -=deltaTime;
     if (phaseTimer <= 0.0f) {
-        std::cout<< "Switching phase...\n";
+        // std::cout<< "Switching phase...\n";
         switchPhase();
     }
+
+    constexpr size_t MAX_MONSTERS = 100;
+
+    if (currentPhase == GamePhase::Night && spawnTimer <= 0.0f) {
+        const auto& players = server->getPlayersById();
+
+        for (const auto& [id, info] : players) {
+            if (monsters.size() < MAX_MONSTERS) {
+                sf::Vector2f playerPos = info.position; // position isométrique flottante
+
+                sf::Vector2f spawnPos = getRandomPositionAround(playerPos, 96.f); // rayon 96 pixels par exemple
+
+                // Optionnel : vérifier que la position spawnPos est valide sur la map,
+                // si tu as une méthode de collision ou de type de terrain à tester.
+
+                auto slime = std::make_unique<Slime>();
+                slime->setPosition(spawnPos.x, spawnPos.y);
+                monsters.push_back(std::move(slime));
+
+                std::cout << "✅ Spawning monster near player " << id
+                        << " at position: " << spawnPos.x << ", " << spawnPos.y << std::endl;
+            }
+        }
+
+        spawnTimer = spawnCooldown;
+    }
+
+    monsterSyncTimer -= deltaTime;
+    if (monsterSyncTimer <= 0.f && !monsters.empty()) {
+        auto packet = createMonsterPacket(monsters);
+        server->broadcast(packet);
+        monsterSyncTimer = monsterSyncCooldown;
+    }
+
+    
 }
 
 void Game::addPlayer(uint32_t id, const std::string& name) {
-    players[id] = Player{ id, name, 0.f, 100.f }; // Position initiale (0, 0)
+    players[id] = Player{ id, name, 0.f, 2000.f }; // Position initiale (0, 0)
     std::cout << "Player " << name << " joined.\n";
 }
 
@@ -115,6 +167,10 @@ void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId,
     }
    
     // Si la tuile n’est pas encore détruite → ne rien récolter
+    // Sync carte
+    auto mapUpdatePacketHp = createMapUpdatePacket(tilePos.x, tilePos.y, cell);
+    server->broadcast(mapUpdatePacketHp);
+    
     if (topTile->hp > 0) return;
 
     // Ajoute l'objet à l'inventaire du joueur
@@ -143,9 +199,10 @@ void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId,
     auto inventoryPacket = createInventorySyncPacket(playerInfo.inventory);
     server->sendToPlayer(playerId, inventoryPacket);
 
-    // Sync carte
     auto mapUpdatePacket = createMapUpdatePacket(tilePos.x, tilePos.y, cell);
     server->broadcast(mapUpdatePacket);
+
+    
 }
 
 

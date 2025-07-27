@@ -13,6 +13,7 @@
 #include "ClientMap.hpp"
 #include <optional>
 #include "../Network/Inventory.hpp"
+#include <memory>
 
 // struct PlayerInfo {
 //     Player player;
@@ -63,7 +64,14 @@ public:
         return clientMap;
     }
     void useHotbarItem(int hotbarIndex);
-    
+    void setMonsters(const std::vector<std::unique_ptr<Monster>>& monstersServer) {
+        std::lock_guard<std::mutex> lock(monstersMutex);
+        monsters.clear();
+        for (const auto& m : monstersServer) {
+            monsters.push_back(m->clone());
+        }
+    };
+    std::atomic<bool> mapReady = false;
 private:
     GamePhase currentPhase = GamePhase::Day; // Phase actuelle du jeu
     sf::RenderWindow& window;
@@ -100,4 +108,7 @@ private:
     float sunriseAlpha = 0.0f;    // Opacité voile "lever du soleil"
     const float maxSunriseAlpha = 120.0f;
     std::chrono::steady_clock::time_point lastUpdateTime;
+    std::vector<std::unique_ptr<Monster>> monsters;
+    std::mutex monstersMutex;
+    
 };

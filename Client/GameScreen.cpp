@@ -706,8 +706,23 @@ void GameScreen::render() {
         window.setView(oldView);
     }
 
-   
-    
+//    std::cout << "[DEBUG] Début du render() - nb de monstres: " << monsters.size() << std::endl;
+    std::vector<std::unique_ptr<Monster>> monstersCopy;
+    {
+        std::lock_guard<std::mutex> lock(monstersMutex);
+        // Clone les pointeurs (attention à la copie profonde)
+        for (const auto& m : monsters) {
+            monstersCopy.push_back(m->clone());
+        }
+    }
+    for (const auto& monster : monstersCopy) {
+        if (!monster) continue;
+        auto pos = monster->getPosition();
+        monster->setPosition(pos.x, pos.y);
+        monster->draw(window);
+    }
+
+
     for (auto& player : remotePlayers) {
         player.render(window);
     }
@@ -797,7 +812,7 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
 
     for (int i = 1; i <= nbrePlayer; ++i) {
         if (i != id) {
-            Player player(i, sf::Vector2f(0.f, 100.f));
+            Player player(i, sf::Vector2f(0.f, 6000.f));
             remotePlayers.push_back(player);
         }
     }
@@ -806,9 +821,9 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
 void GameScreen::loadMap(std::vector<std::vector<Cell>>& mapData) {
      std::cout << "LOADF MAP initialized.\n";
     clientMap.loadMap(mapData);
-    clientMap.showMap();
+    
     // Initialise d'abord le joueur local
-    initPlayer(sf::Vector2f(0.f, 100.f));
+    initPlayer(sf::Vector2f(0.f, 6000.f));
     
     // Vérifie ensuite que l'initialisation a réussi
     if (!localPlayer.has_value()) {

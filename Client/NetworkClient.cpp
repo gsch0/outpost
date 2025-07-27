@@ -191,6 +191,23 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         }
                         break;
                     }
+                    case PacketType::MonsterData: {
+                        
+                        auto decoded = decodeMonsterPacket(data, size);
+                        
+                        if (!decoded.empty()) {
+                            
+                            std::cout << "Monsters data received: " << decoded.size() << " monsters.\n";
+                            // Ici tu peux utiliser decoded, ex :
+                            
+                            
+                            onMonstersReceived(std::move(decoded));
+                            
+                        } else {
+                            std::cout << "Erreur décodage Monster" << std::endl;
+                        }
+                        break;
+                }
                     default: {
                         std::string message(reinterpret_cast<const char*>(data), size);
                         std::cout << "Message reçu: " << message << std::endl;

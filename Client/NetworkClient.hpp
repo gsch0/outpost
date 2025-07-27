@@ -27,6 +27,9 @@ public:
     std::function<void(int id,const sf::Vector2f position)> onPositionReceived;
     std::function<void(const Inventory& inventory)> onInventorySyncReceived;
     std::function<void(GamePhase phase)> onGamePhaseReceived;
+    std::function<void(std::vector<std::unique_ptr<Monster>>&&)> onMonstersReceived;
+
+
     std::function<void(const std::tuple<uint8_t, uint8_t, Cell>&)> onUpdateMapReceived;
     std::optional<Inventory> pendingInventory;
     

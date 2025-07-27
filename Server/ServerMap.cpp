@@ -44,8 +44,8 @@ void ServerMap::placeCluster(int x, int y, int width, int height, TileType type)
 
 
 void ServerMap::printMap(const std::vector<std::vector<Cell>>& map) {
-    for (int j = 0; j < height; ++j) {
-        for (int i = 0; i < width; ++i) {
+    for (int j = 0; j < HEIGHT; ++j) {
+        for (int i = 0; i < WIDTH; ++i) {
             const Cell& cell = map[j][i];
             for (const Tile& tile : cell.tiles) {
                 std::cout << static_cast<int>(tile.type) << " ";
@@ -57,15 +57,15 @@ void ServerMap::printMap(const std::vector<std::vector<Cell>>& map) {
 }
 
 void ServerMap::createMap() {
-    map = std::vector<std::vector<Cell>>(height, std::vector<Cell>(width));
-    for (int j = 0; j < height; ++j) {
-        for (int i = 0; i < width; ++i) {
+    map = std::vector<std::vector<Cell>>(HEIGHT, std::vector<Cell>(WIDTH));
+    for (int j = 0; j < HEIGHT; ++j) {
+        for (int i = 0; i < WIDTH; ++i) {
             placeTile(i, j, Tile(TileType::Grass, true));
         }
     }
 
-    for (int j = 0; j < height; ++j) {
-        for (int i = 0; i < width; ++i) {
+    for (int j = 0; j < HEIGHT; ++j) {
+        for (int i = 0; i < WIDTH; ++i) {
             int r = distribCluster(gen);
             switch (r) {
                 case 1:
@@ -79,12 +79,12 @@ void ServerMap::createMap() {
             }
         }
     }
-    
+    placeTile(125,125, Tile(TileType::CraftingTable, false,100));
 
 }
 
 void ServerMap::placeTile(int x, int y, const Tile& tile) {
-    if (x >= 0 && x < width && y >= 0 && y < height) {
+    if (x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) {
         Cell& cell = map[y][x];
         const Tile* top = cell.getTopTile();
         // Empêche d'empiler un arbre sur une montagne ou une montagne sur un arbre
@@ -114,6 +114,9 @@ void ServerMap::showMap() {
     }
 }
 
+bool ServerMap::isInBounds(int x, int y) const {
+    return x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT;
+}
 
 const std::vector<std::vector<Cell>>& ServerMap::getMap() const {
     return map;

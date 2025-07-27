@@ -437,3 +437,133 @@ std::optional<GamePhase> decodePhasePacket(const uint8_t* data, size_t size) {
     GamePhase phase = static_cast<GamePhase>(data[1]);
     return phase;
 }
+void printMonsterPacket(const std::vector<uint8_t>& packet) {
+    if (packet.size() < 2 || packet[0] != static_cast<uint8_t>(PacketType::MonsterData)) {
+        std::cout << "Invalid or empty packet.\n";
+        return;
+    }
+
+    size_t index = 1;
+    uint8_t count = packet[index++];
+    std::cout << "PacketType: MonsterData\n";
+    std::cout << "Monster count: " << static_cast<int>(count) << "\n";
+
+    for (uint8_t i = 0; i < count; ++i) {
+        if (index + 1 + sizeof(float)*2 + sizeof(int) > packet.size()) {
+            std::cout << "Packet too short for monster #" << static_cast<int>(i) << "\n";
+            break;
+        }
+
+        uint8_t type = packet[index++];
+        float x, y;
+        int health;
+
+        std::memcpy(&x, &packet[index], sizeof(float)); index += sizeof(float);
+        std::memcpy(&y, &packet[index], sizeof(float)); index += sizeof(float);
+        std::memcpy(&health, &packet[index], sizeof(int)); index += sizeof(int);
+
+        std::cout << "Monster #" << static_cast<int>(i) << "\n";
+        std::cout << "  Type   : " << static_cast<int>(type) << "\n";
+        std::cout << "  Pos    : (" << x << ", " << y << ")\n";
+        std::cout << "  Health : " << health << "\n";
+    }
+}
+
+void printRawPacketBytes(const std::vector<uint8_t>& packet) {
+    std::cout << "Raw packet bytes (" << packet.size() << " bytes):\n";
+    for (size_t i = 0; i < packet.size(); ++i) {
+        std::cout << std::hex << std::uppercase << std::setfill('0')
+                  << std::setw(2) << static_cast<int>(packet[i]) << " ";
+        if ((i + 1) % 16 == 0) std::cout << '\n';  // 16 bytes/line
+    }
+    std::cout << std::dec << "\n"; // Reset to decimal
+}
+
+std::vector<uint8_t> createMonsterPacket(const std::vector<std::unique_ptr<Monster>>& monsters) {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::MonsterData));
+    packet.push_back(static_cast<uint8_t>(monsters.size()));
+    for (const auto& monster : monsters) {
+
+        // Type
+        packet.push_back(static_cast<uint8_t>(monster->getType()));
+
+        // Position
+        sf::Vector2f pos = monster->getPosition();
+        int health = monster->getHealth();
+
+        size_t oldSize = packet.size();
+        packet.resize(oldSize + sizeof(float)*2 + sizeof(int));
+
+        std::memcpy(&packet[oldSize], &pos.x, sizeof(float));
+        std::memcpy(&packet[oldSize + sizeof(float)], &pos.y, sizeof(float));
+        std::memcpy(&packet[oldSize + sizeof(float)*2], &health, sizeof(int));
+    }
+    return packet;
+}
+
+
+std::vector<std::unique_ptr<Monster>> decodeMonsterPacket(const uint8_t* data, size_t size) {
+    std::vector<std::unique_ptr<Monster>> monsters;
+
+    if (data == nullptr) {
+        std::cerr << "decodeMonsterPacket: data nullptr\n";
+        return monsters;
+    }
+    if (size < 2) {
+        std::cerr << "decodeMonsterPacket: taille du packet trop petite (" << size << ")\n";
+        return monsters;
+    }
+    if (data[0] != static_cast<uint8_t>(PacketType::MonsterData)) {
+        std::cerr << "decodeMonsterPacket: type de packet invalide (" << (int)data[0] << ")\n";
+        return monsters;
+    }
+
+    size_t index = 1;
+    uint8_t count = data[index++];
+    // std::cout << "decodeMonsterPacket: nombre de monstres = " << (int)count << "\n";
+
+    for (uint8_t i = 0; i < count; ++i) {
+        // std::cout << "Décodage du monstre #" << (int)i << ", index = " << index << "\n";
+
+        // Vérification taille avant lecture
+        if (index + 1 + sizeof(float)*2 + sizeof(int) > size) {
+            std::cerr << "decodeMonsterPacket: données insuffisantes pour le monstre #" << (int)i << "\n";
+            break;
+        }
+
+
+        MonsterType type = static_cast<MonsterType>(data[index++]);
+        // std::cout << "  Type = " << (int)type << "\n";
+
+        float x, y;
+        int health;
+
+        std::memcpy(&x, &data[index], sizeof(float)); 
+        index += sizeof(float);
+        std::memcpy(&y, &data[index], sizeof(float)); 
+        index += sizeof(float);
+        std::memcpy(&health, &data[index], sizeof(int)); 
+        index += sizeof(int);
+
+        // std::cout << "  Position = (" << x << ", " << y << "), Health = " << health << "\n";
+
+        std::unique_ptr<Monster> monster;
+
+        switch(type) {
+            case MonsterType::Slime:
+                monster = std::make_unique<Slime>();
+                break;
+            default:
+                std::cerr << "Type de monstre inconnu: " << static_cast<int>(type) << "\n";
+                continue;
+        }
+
+        monster->setPosition(x, y);
+        monster->setHealth(health);
+        monsters.push_back(std::move(monster));
+    }
+
+    return monsters;
+}
+

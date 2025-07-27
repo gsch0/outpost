@@ -32,12 +32,12 @@ void Player::update() {
     // std::cout << "POS " << playerSprite.getPosition().x << " " << playerSprite.getPosition().y << std::endl;
     // std::cout << "Tile " << getTilePosition(playerSprite.getPosition()).x << " " << getTilePosition(playerSprite.getPosition()).y << std::endl;
 
-    if (playerSprite.getPosition() == sf::Vector2f(0.f, 100.f) && spawn) {
+    if (playerSprite.getPosition() == sf::Vector2f(0.f, 6000.f) && spawn) {
         spawn = false;
     }
 
     if (spawn) {
-        playerSprite.setPosition(sf::Vector2f(0.f, 100.f));
+        playerSprite.setPosition(sf::Vector2f(0.f, 6000.f));
     } else {
         sf::Vector2f current = playerSprite.getPosition();
         float lerpFactor = 0.2f;
@@ -148,6 +148,7 @@ bool Player::isColliding(sf::Vector2f nextPos, const ClientMap& map) {
 
 void Player::handleInput(const ClientMap& map,sf::RenderWindow& window) {
     sf::Vector2f oldPos = playerSprite.getPosition();
+    // std::cout<<"old"<<oldPos.x<<" | "<<oldPos.y<<"\n";
     sf::Vector2f movement(0.f, 0.f);
     moves.clear();
 

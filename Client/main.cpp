@@ -29,16 +29,18 @@ int main() {
     };
     networkClient.onStartGameReceived = [&](int nbrePlayer) {
         currentState = GameState::InGame;
+        
         std::cout<<"startgame"<<std::endl;
         nbPlayer =nbrePlayer;
         
     };
     networkClient.onMapReceived = [&](std::vector<std::vector<Cell>>& map) {
-        std::cout<<"OnMAPRECEIVED";
+        std::cout << "OnMAPRECEIVED\n";
         if (gameScreen) {
             std::cout << "Load map...\n";
             gameScreen->loadMap(map);
-            
+            gameScreen->mapReady = true;
+            currentState = GameState::InGame;
         } else {
             std::cout << "Pending map...\n";
             networkClient.pendingMap = map; // en attente
@@ -61,10 +63,17 @@ int main() {
         }
     };
     networkClient.onUpdateMapReceived = [&](const std::tuple<uint8_t, uint8_t, Cell>& update) {
-        if (gameScreen) {
+        if (gameScreen && gameScreen->mapReady) {
             auto [x, y, updatedCell] = update;
-            gameScreen->getClientMap().getMap()[y][x] = updatedCell;
-           
+            auto& map = gameScreen->getClientMap().getMap();
+
+            if (y < map.size() && x < map[y].size()) {
+                map[y][x] = updatedCell;
+            } else {
+                std::cerr << "Mise à jour de la map ignorée : indices hors limites x=" << (int)x << ", y=" << (int)y << "\n";
+            }
+        } else {
+            std::cerr << "Mise à jour reçue avant chargement de la map\n";
         }
     };
     networkClient.onGamePhaseReceived = [&](GamePhase phase) {
@@ -73,6 +82,16 @@ int main() {
            
         }
     };
+    networkClient.onMonstersReceived = [&](std::vector<std::unique_ptr<Monster>>&& receivedMonsters) {
+        if (!gameScreen || !gameScreen->mapReady) {
+            std::cerr << "⚠️ Reçu monstres alors que la map n’est PAS prête. On ignore.\n";
+            return;
+        }
+
+        gameScreen->setMonsters(std::move(receivedMonsters));
+        
+    };
+    
     while (window.isOpen()) {
         sf::Event event;
         while (window.pollEvent(event)) {
@@ -122,10 +141,12 @@ int main() {
                 std::cout << "Chargement de la map en attente...\n";
                 gameScreen->loadMap(networkClient.pendingMap.value());
                 networkClient.pendingMap.reset();
+                gameScreen->mapReady = true;
+                currentState = GameState::InGame;
             }
 
             // 1. Initialise d'abord le joueur local (sans charger la map)
-            gameScreen->initPlayer(sf::Vector2f(0.f, 100.f));
+            gameScreen->initPlayer(sf::Vector2f(0.f, 6000.f));
             
             // 2. Vérifie que le joueur est bien initialisé
             if (!gameScreen->getLocalPlayer().has_value()) {

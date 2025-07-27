@@ -10,7 +10,10 @@
 #include <random>
 #include "../Network/ItemId.hpp"
 #include "../Network/PacketUtils.hpp"
-
+#include <cmath>
+#include "../Network/Monster.hpp"
+#include "../Network/Slime.hpp"
+#include <memory>
 
 #define TILE_WIDTH 32
 #define TILE_HEIGHT 24
@@ -41,13 +44,25 @@ public:
     sf::Vector2f cartesianToIsometric(int x, int y);
     void switchPhase();
     sf::Vector2i isometricToCartesian(float isoX, float isoY);
+    sf::Vector2f getRandomPositionAround(const sf::Vector2f& center, float radius);
+    
+   
    
 private:
     
     ServerMap serverMap; // Représentation de la carte du serveur
     GamePhase currentPhase;
     float phaseTimer; // temps restant dans la phase actuelle
+    float spawnTimer; // temps restant avant le prochain spawn de monstre
     std::unordered_map<uint32_t, Player> players;
     NetworkServer* server;
+    std::vector<std::unique_ptr<Monster>> monsters;
+    sf::Clock spawnClock;
+    float spawnCooldown = 10.0f; 
+    float PI = 3.14159265358979323846f;
+    int width = 30;
+    int height = 30;
+    float monsterSyncTimer = 0.f;
+    const float monsterSyncCooldown = 0.1f;
     
 };

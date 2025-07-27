@@ -11,7 +11,7 @@ ClientMap::ClientMap() {
 void ClientMap::loadMap(std::vector<std::vector<Cell>>& mapData) {
     map = mapData;
     std::cout << "Load map...\n";
-    showMap();
+    
 }
 
 bool ClientMap::isBlocked(int x, int y) const {
@@ -40,7 +40,7 @@ void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
     
     int mapWidth = map[0].size();
     int mapHeight = map.size();
-
+    std::cout<<mapWidth<<" , "<<mapHeight<<std::endl;
 
     const int SCALED_WIDTH = TILE_WIDTH * SCALE;
     const int SCALED_VISIBLE_HEIGHT = TILE_VISIBLE_HEIGHT * SCALE;
