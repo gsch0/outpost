@@ -7,6 +7,9 @@ enum class TileType : uint8_t {
     Rock = 2,
     Tree = 3,
     CraftingTable = 4,
+    Wardrobe = 5,
+    WoodenBarricade = 8,
+    StoneBarricade = 9,
 };
 
 
@@ -31,6 +34,9 @@ inline std::string tileTypeToString(TileType type) {
         case TileType::Rock: return "Rock";
         case TileType::Tree: return "Tree";
         case TileType::CraftingTable: return "CraftingTable";
+        case TileType::Wardrobe: return "Wardrobe";
+        case TileType::WoodenBarricade: return "WoodenBarricade";
+        case TileType::StoneBarricade: return "StoneBarricade";
         
         default: return "Unknown";
     }

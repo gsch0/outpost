@@ -2,22 +2,36 @@
 #include "IsoUtils.hpp"
 
 ClientMap::ClientMap() {
-    if (!tileset.loadFromFile("Assets/spritesheet.png")) {
+    if (!tileset.loadFromFile("Assets/gametileset.png")) {
         std::cerr << "Erreur : échec du chargement du tileset.\n";
         std::exit(1);
     }
-}
-
-void ClientMap::loadMap(std::vector<std::vector<Cell>>& mapData) {
-    map = mapData;
-    std::cout << "Load map...\n";
     
 }
 
-bool ClientMap::isBlocked(int x, int y) const {
-    return !map[y][x].isWalkable();
+void ClientMap::loadMap(std::vector<std::vector<Cell>>& mapData) {
+    if (mapData.empty() || mapData[0].empty()) {
+        std::cerr << "ERREUR : Tentative de chargement d'une map vide\n";
+        return;
+    }
+    
+    map = mapData;
+    std::cout << "ClientMap : Map chargée " << map.size() << "x" << map[0].size() << "\n";
 }
 
+bool ClientMap::isBlocked(int x, int y) const {
+    if (map.empty() || map[0].empty()) {
+        std::cerr << "ATTENTION : isBlocked() appelé sur map vide\n";
+        return true;
+    }
+    
+    if (y < 0 || y >= static_cast<int>(map.size()) || 
+        x < 0 || x >= static_cast<int>(map[0].size())) {
+        return true;
+    }
+    
+    return !map[y][x].isWalkable();
+}
 void ClientMap::showMap() {
     for (const auto& row : map) {
         for (const auto& tile : row) {
@@ -36,7 +50,7 @@ sf::Vector2f ClientMap::cartesianToIsometric(int x, int y) {
 }
 
 void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
-    if (map.empty()) return;
+    if (map.empty() || map[0].empty()) return;
     
     int mapWidth = map[0].size();
     int mapHeight = map.size();
@@ -83,19 +97,30 @@ void ClientMap::render(sf::RenderWindow& windowRef, sf::View cameraView) {
                 // 🎨 Sélection de la texture selon le type
                 switch (tile.type) {
                     case static_cast<uint8_t>(TileType::Grass):
-                        sprite.setTextureRect({ 6 * TILE_WIDTH, 2 * 32, TILE_WIDTH, 32 });
+                        sprite.setTextureRect({ 1 * TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
                         break;
                     case static_cast<uint8_t>(TileType::Rock):
-                        sprite.setTextureRect({ 9 * TILE_WIDTH, 5 * 32, TILE_WIDTH, 32 });
+                        sprite.setTextureRect({ 4 * TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
                         break;
                     case static_cast<uint8_t>(TileType::Water):
-                        sprite.setTextureRect({ 0 * TILE_WIDTH, 10 * 32, TILE_WIDTH, 32 });
+                        sprite.setTextureRect({ 0 * TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
                         break;
                     case static_cast<uint8_t>(TileType::Tree):
-                        sprite.setTextureRect({ 6 * TILE_WIDTH, 4 * 32, TILE_WIDTH, 32 });
+                        sprite.setTextureRect({ 3 * TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
                         break;
                     case static_cast<uint8_t>(TileType::CraftingTable):
-                        sprite.setTextureRect({ 9 * TILE_WIDTH, 8 * 32, TILE_WIDTH, 32 });
+                        sprite.setTextureRect({ 0 * TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
+                        break;
+                    case static_cast<uint8_t>(TileType::Wardrobe):
+                        
+                        sprite.setTextureRect({ 2 * TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
+                        break;
+                    case static_cast<uint8_t>(TileType::WoodenBarricade):
+
+                        sprite.setTextureRect({ 5* TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
+                        break;
+                    case static_cast<uint8_t>(TileType::StoneBarricade):
+                        sprite.setTextureRect({ 6 * TILE_WIDTH, 0 * 32, TILE_WIDTH, 32 });
                         break;
                     default:
                         sprite.setTextureRect({ 0, 0, TILE_WIDTH, 32 });

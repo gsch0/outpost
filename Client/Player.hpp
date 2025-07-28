@@ -55,7 +55,7 @@ public:
     
     void setMoves(const std::vector<MoveType>& newMoves);
     Hotbar hotbar;
-    bool isColliding(sf::Vector2f nextPos, const ClientMap& map);
+    bool isColliding(sf::Vector2f nextPos,const ClientMap& map);
     void setInventory(const Inventory& inventory);
     Inventory& getInventory(){
         return inventory;

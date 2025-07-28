@@ -10,4 +10,6 @@ enum class ItemId : uint8_t {
     WoodenPickaxe = 5,
     WoodenAxe = 6,
     WoodenSword = 7,
+    WoodenBarricade = 8,
+    StoneBarricade = 9,
 };

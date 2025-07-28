@@ -12,5 +12,6 @@ inline  const std::vector<CraftRecipe> allRecipes = {
     {{{ItemId::Wood, 5}},ItemId::WoodenPickaxe, 1},
     {{{ItemId::Wood, 5}},ItemId::WoodenAxe, 1},
     {{{ItemId::Wood, 5}},ItemId::WoodenSword, 1},
-    
+    {{{ItemId::Wood, 4}},ItemId::WoodenBarricade, 1},
+    {{{ItemId::Stone, 4}},ItemId::StoneBarricade, 1},
 };

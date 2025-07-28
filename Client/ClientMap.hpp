@@ -19,13 +19,14 @@ public:
     bool isBlocked(int x,int y) const;
     int getWidth() const { return map[0].size(); }
     int getHeight() const { return map.size(); }
-    std::vector<std::vector<Cell>>& getMap() {
-    return map;
-}
+    const std::vector<std::vector<Cell>>& getMap() const { return map; }
+
+    std::vector<std::vector<Cell>>& getMap() { return map; }
     
 
 private:
     std::vector<std::vector<Cell>> map; // Représentation de la carte
     
     sf::Texture tileset;
+    sf::Texture tilesetinside;
 };

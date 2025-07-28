@@ -551,8 +551,8 @@ std::vector<std::unique_ptr<Monster>> decodeMonsterPacket(const uint8_t* data, s
         std::unique_ptr<Monster> monster;
 
         switch(type) {
-            case MonsterType::Slime:
-                monster = std::make_unique<Slime>();
+            case MonsterType::Zombie:
+                monster = std::make_unique<Zombie>();
                 break;
             default:
                 std::cerr << "Type de monstre inconnu: " << static_cast<int>(type) << "\n";
@@ -565,5 +565,11 @@ std::vector<std::unique_ptr<Monster>> decodeMonsterPacket(const uint8_t* data, s
     }
 
     return monsters;
+}
+
+std::vector<uint8_t> createRequestMapPacket() {
+    std::vector<uint8_t> packet;
+    packet.push_back(static_cast<uint8_t>(PacketType::RequestMap));
+    return packet;
 }
 

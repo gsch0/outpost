@@ -11,22 +11,46 @@ Game::Game(NetworkServer* server)
 
 }
 
-sf::Vector2f Game::getRandomPositionAround(const sf::Vector2f& center, float radius) {
-    static std::random_device rd;
-    static std::mt19937 gen(rd());
+sf::Vector2f Game::getRandomMapEdgePosition() {
+    const int maxAttempts = 100;
+    int attempt = 0;
 
-    std::uniform_real_distribution<float> angleDist(0.f, 2.f * static_cast<float>(PI));
-    std::uniform_real_distribution<float> distanceDist(0.f, 1.f); // entre 0 et 1
+    while (attempt < maxAttempts) {
+        int side = rand() % 4; // 0=top, 1=right, 2=bottom, 3=left
+        int x = 0, y = 0;
 
-    float angle = angleDist(gen);
-    float distance = std::sqrt(distanceDist(gen)) * radius;
+        switch (side) {
+            case 0: // top
+                x = rand() % 248;
+                y = 0;
+                break;
+            case 1: // right
+                x = 250 - 2;
+                y = rand() % 250;
+                break;
+            case 2: // bottom
+                x = rand() % 250;
+                y = 250 - 2;
+                break;
+            case 3: // left
+                x = 0;
+                y = rand() % 248;
+                break;
+        }
 
-    float dx = std::cos(angle) * distance;
-    float dy = std::sin(angle) * distance;
+        if (serverMap.getCell(x, y).isWalkable()) {
+            // Coordonnées isométriques depuis la position en tuiles
+            sf::Vector2f iso = cartesianToIsometric(x, y);
+            return iso;
+        }
 
-    return { center.x + dx, center.y + dy };
+        ++attempt;
+    }
+
+    // Si on a échoué après maxAttempts, on retourne un fallback (0,0)
+    std::cerr << "⚠️ Aucune tuile walkable trouvée sur le bord de la carte après " << maxAttempts << " essais.\n";
+    return sf::Vector2f(0.f, 0.f);
 }
-
 
 
 void Game::update(float deltaTime) {
@@ -48,14 +72,14 @@ void Game::update(float deltaTime) {
             if (monsters.size() < MAX_MONSTERS) {
                 sf::Vector2f playerPos = info.position; // position isométrique flottante
 
-                sf::Vector2f spawnPos = getRandomPositionAround(playerPos, 96.f); // rayon 96 pixels par exemple
+                sf::Vector2f spawnPos = getRandomMapEdgePosition();// rayon 96 pixels par exemple
 
                 // Optionnel : vérifier que la position spawnPos est valide sur la map,
                 // si tu as une méthode de collision ou de type de terrain à tester.
 
-                auto slime = std::make_unique<Slime>();
-                slime->setPosition(spawnPos.x, spawnPos.y);
-                monsters.push_back(std::move(slime));
+                auto zombie = std::make_unique<Zombie>();
+                zombie->setPosition(spawnPos.x, spawnPos.y);
+                monsters.push_back(std::move(zombie));
 
                 std::cout << "✅ Spawning monster near player " << id
                         << " at position: " << spawnPos.x << ", " << spawnPos.y << std::endl;
@@ -76,7 +100,7 @@ void Game::update(float deltaTime) {
 }
 
 void Game::addPlayer(uint32_t id, const std::string& name) {
-    players[id] = Player{ id, name, 0.f, 2000.f }; // Position initiale (0, 0)
+    players[id] = Player{ id, name, 0.f, 6000.f }; // Position initiale (0, 0)
     std::cout << "Player " << name << " joined.\n";
 }
 
@@ -161,6 +185,22 @@ void Game::handleCollect(uint8_t playerId, sf::Vector2i tilePos, uint8_t itemId,
         case static_cast<int>(TileType::CraftingTable):
             topTile->hp =0;
             break;
+        case static_cast<int>(TileType::WoodenBarricade):
+            if (getItemCategoryFromId(itemId) == ItemCategory::Axe) {
+                topTile->hp = 0;
+            } else {
+                std::cout << "You need an axe to collect from this wooden barricade.\n";
+                return;
+            }
+            break;
+        case static_cast<int>(TileType::StoneBarricade):
+            if (getItemCategoryFromId(itemId) == ItemCategory::Pickaxe) {
+                topTile->hp = 0;
+            } else {
+                std::cout << "You need a pickaxe to collect from this stone barricade.\n";
+                return;
+            }
+            break;
         default:
             std::cout << "Cannot collect from this tile type.\n";
             return;
@@ -242,6 +282,8 @@ void Game::handleCraft(uint8_t playerId, ItemId craftedItem) {
             case ItemId::WoodenPickaxe:
             case ItemId::WoodenAxe:
             case ItemId::WoodenSword:
+            case ItemId::WoodenBarricade:
+            case ItemId::StoneBarricade:
                 playerInfo.inventory.addItem(Item(static_cast<uint8_t>(craftedItem), static_cast<uint8_t>(1), getItemCategoryFromId(static_cast<uint8_t>(craftedItem))));
                 break;
             default:

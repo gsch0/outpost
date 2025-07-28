@@ -74,9 +74,33 @@ void NetworkServer::sendToPlayer(uint8_t playerId, const std::vector<uint8_t>& d
 }
 
 void NetworkServer::sendMap(const std::vector<std::vector<Cell>>& map) {
-    std::cout <<map.size() << "x" << map[0].size() << " map sent to clients.\n";
+    if (map.empty() || map[0].empty()) {
+        std::cout << "Cannot send empty map to clients.\n";
+        return;
+    }
+    std::cout << map.size() << "x" << map[0].size() << " map sent to clients.\n";
     auto packet = createMapdataPacket(map);
     broadcast(packet);
+}
+
+void NetworkServer::setMap(const std::vector<std::vector<Cell>>& mapData) {
+    currentMap = mapData;
+    std::cout << "Map set in NetworkServer: " << currentMap.size() << "x" << 
+                 (currentMap.empty() ? 0 : currentMap[0].size()) << "\n";
+    
+    // Debug: afficher quelques cellules pour vérifier
+    if (!currentMap.empty() && !currentMap[0].empty()) {
+        std::cout << "Sample cells: ";
+        for (int i = 0; i < std::min(3, static_cast<int>(currentMap.size())); ++i) {
+            for (int j = 0; j < std::min(3, static_cast<int>(currentMap[0].size())); ++j) {
+                const auto& cell = currentMap[i][j];
+                if (!cell.tiles.empty()) {
+                    std::cout << "(" << i << "," << j << "):" << static_cast<int>(cell.tiles[0].type) << " ";
+                }
+            }
+        }
+        std::cout << "\n";
+    }
 }
 
 
@@ -98,6 +122,21 @@ void NetworkServer::handleConnect(ENetPeer* peer) {
     auto packetData = createIdPacket(info.id);
     ENetPacket* packet = enet_packet_create(packetData.data(), packetData.size(), ENET_PACKET_FLAG_RELIABLE);
     enet_peer_send(peer, 0, packet);
+
+    // Envoie automatiquement la map au nouveau client
+    if (!currentMap.empty() && !currentMap[0].empty()) {
+        std::cout << "Sending map to new client (ID " << info.id << ") - Map size: " 
+                  << currentMap.size() << "x" << currentMap[0].size() << "\n";
+        auto mapPacket = createMapdataPacket(currentMap);
+        std::cout << "Map packet size: " << mapPacket.size() << " bytes\n";
+        ENetPacket* mapEnetPacket = enet_packet_create(mapPacket.data(), mapPacket.size(), ENET_PACKET_FLAG_RELIABLE);
+        enet_peer_send(peer, 0, mapEnetPacket);
+        std::cout << "Map packet sent to client ID " << info.id << "\n";
+    } else {
+        std::cout << "WARNING: No map available to send to new client (ID " << info.id << ")\n";
+        std::cout << "Current map empty: " << currentMap.empty() << 
+                     ", First row empty: " << (currentMap.empty() ? true : currentMap[0].empty()) << "\n";
+    }
 
     std::cout << "New player connected with ID " << info.id << "\n";
 }
@@ -226,6 +265,18 @@ void NetworkServer::handleReceive(ENetPeer* peer, ENetPacket* packet) {
                 if (onPlaceTileReceived) {
                     onPlaceTileReceived(playerId, tilePos,itemId);
                 }
+            }
+            break;
+        }
+        case PacketType::RequestMap: {
+            std::cout << "Client (ID " << connectedPlayers[peer].id << ") requested map\n";
+            if (!currentMap.empty() && !currentMap[0].empty()) {
+                auto mapPacket = createMapdataPacket(currentMap);
+                ENetPacket* mapEnetPacket = enet_packet_create(mapPacket.data(), mapPacket.size(), ENET_PACKET_FLAG_RELIABLE);
+                enet_peer_send(peer, 0, mapEnetPacket);
+                std::cout << "Map sent to requesting client\n";
+            } else {
+                std::cout << "No map available to send\n";
             }
             break;
         }

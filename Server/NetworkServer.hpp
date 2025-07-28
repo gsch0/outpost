@@ -30,6 +30,7 @@ public:
     std::function<void(uint8_t playerId,sf::Vector2i tilePos, uint8_t itemId)>onPlaceTileReceived;
     void stop();
     void sendMap(const std::vector<std::vector<Cell>>& map) ;
+    void setMap(const std::vector<std::vector<Cell>>& mapData); // Nouvelle méthode
     PlayerInfo& getPlayerInfo(uint8_t playerId);
     const std::map<int, PlayerInfo>& getPlayersById() const { return playersById; }
     std::map<int, PlayerInfo>& getPlayersById() { return playersById; }
@@ -39,6 +40,7 @@ private:
     std::map<ENetPeer*, PlayerInfo> connectedPlayers;
     int nextPlayerId = 1;
     std::map<int, PlayerInfo> playersById;
+    std::vector<std::vector<Cell>> currentMap; // Stockage de la map actuelle
     void handleConnect(ENetPeer* peer);
     void handleReceive(ENetPeer* peer, ENetPacket* packet);
     void handleDisconnect(ENetPeer* peer);

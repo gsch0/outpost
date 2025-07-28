@@ -17,7 +17,7 @@
 #include "ItemId.hpp"
 #include <memory> 
 #include "Monster.hpp"
-#include "Slime.hpp"
+#include "Zombie.hpp"
 #include <iomanip>
 
 
@@ -38,6 +38,7 @@ enum class PacketType : uint8_t {
     PlaceTile=13,
     GamePhase = 14, // Nouveau type de paquet pour la phase du jeu
     MonsterData = 15,
+    RequestMap = 16, // Nouveau: demande de map
     // ...
 };
 
@@ -97,4 +98,6 @@ std::optional<GamePhase> decodePhasePacket(const uint8_t* data, size_t size);
 std::vector<uint8_t> createMonsterPacket(const std::vector<std::unique_ptr<Monster>>& monsters);
 std::vector<std::unique_ptr<Monster>> decodeMonsterPacket(const uint8_t* data, size_t size) ;
 void printMonsterPacket(const std::vector<uint8_t>& packet);
+
+std::vector<uint8_t> createRequestMapPacket(); // Nouveau: demande de map
 void printRawPacketBytes(const std::vector<uint8_t>& packet);

@@ -129,23 +129,22 @@ std::vector<MoveType> Player::getMoves() const {
 }
 
 bool Player::isColliding(sf::Vector2f nextPos, const ClientMap& map) {
-    // Convertir la position du joueur en coordonnées de tuile isométriques
-    sf::Vector2i tile = IsoUtils::getTilePosition(nextPos);
-
-    // Affichage debug
-    // std::cout << "Checking collision at world (" << nextPos.x << ", " << nextPos.y 
-    //           << ") => tile (" << tile.x << ", " << tile.y << ")\n";
-
-    // Vérifier si la tuile est hors des limites de la carte
-    if (tile.x < 0 || tile.y < 0 || tile.x >= map.getWidth() || tile.y >= map.getHeight()) {
-        return true; // Hors de la carte => collision
+    const auto& mapData = map.getMap(); // Utilise const auto&
+    if (mapData.empty() || mapData[0].empty()) {
+        std::cerr << "ATTENTION : Collision check sur map non initialisée\n";
+        return true;
     }
-
-    // Vérifier si la tuile est bloquée dans la map
+    
+    sf::Vector2i tile = IsoUtils::getTilePosition(nextPos);
+    
+    if (tile.x < 0 || tile.y < 0 || 
+        tile.x >= static_cast<int>(mapData[0].size()) || 
+        tile.y >= static_cast<int>(mapData.size())) {
+        return true;
+    }
     
     return map.isBlocked(tile.x, tile.y);
 }
-
 void Player::handleInput(const ClientMap& map,sf::RenderWindow& window) {
     sf::Vector2f oldPos = playerSprite.getPosition();
     // std::cout<<"old"<<oldPos.x<<" | "<<oldPos.y<<"\n";

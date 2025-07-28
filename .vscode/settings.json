@@ -2,5 +2,6 @@
     "files.associations": {
         "enet.h": "c",
         "gamescreen.hpp": "c"
-    }
+    },
+    "cmake.sourceDirectory": "C:/Users/gsch0/Documents/projet/outpost/libs/enet-master"
 }

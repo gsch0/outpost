@@ -140,9 +140,9 @@ std::string getItemNameFromId(uint8_t id) {
         case TileType::Water:  return "Eau";
         case TileType::Rock:   return "Pierre";
         case TileType::Tree:   return "Bois";
-        case TileType::CraftingTable: return "CraftingTable";
-        
-        
+        case TileType::CraftingTable: return "Table de Craft";
+        case TileType::WoodenBarricade: return "Barricade en Bois";
+        case TileType::StoneBarricade: return "Barricade en Pierre";
         default: return "Inconnu";
     }
 }
@@ -153,8 +153,11 @@ ItemCategory getItemCategoryFromId(uint8_t id) {
         case 2: return ItemCategory::Resource;       // Exemple : Stone
         case 3: return ItemCategory::Resource;    // Exemple : Wood
         case 4: return ItemCategory::Block;        // Exemple : Crafting Table
-        case 5: return ItemCategory::Pickaxe; 
-        case 6: return ItemCategory::Axe; 
+        case 5: return ItemCategory::Pickaxe;     // Exemple : Pickaxe
+        case 6: return ItemCategory::Axe;         // Exemple : Axe
+        case 7: return ItemCategory::Block;      // Exemple : Wooden Barricade
+        case 8: return ItemCategory::Block;      // Exemple : Stone Barricade
+        case 9: return ItemCategory::Block;      // Exemple : Stone Wall
         default: return ItemCategory::None;
     }
 }

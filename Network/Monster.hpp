@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <memory>
 enum class MonsterType : uint8_t {
-    Slime = 1,
+    Zombie = 1,
     Goblin = 2,
     // ajoute d'autres types ici
 };

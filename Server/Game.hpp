@@ -12,7 +12,7 @@
 #include "../Network/PacketUtils.hpp"
 #include <cmath>
 #include "../Network/Monster.hpp"
-#include "../Network/Slime.hpp"
+#include "../Network/Zombie.hpp"
 #include <memory>
 
 #define TILE_WIDTH 32
@@ -44,7 +44,7 @@ public:
     sf::Vector2f cartesianToIsometric(int x, int y);
     void switchPhase();
     sf::Vector2i isometricToCartesian(float isoX, float isoY);
-    sf::Vector2f getRandomPositionAround(const sf::Vector2f& center, float radius);
+    sf::Vector2f getRandomMapEdgePosition();
     
    
    

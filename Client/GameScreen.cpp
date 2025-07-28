@@ -274,6 +274,8 @@ sf::IntRect getTextureRectForItemId(uint8_t itemId) {
         case 5: return {1 * 48, 1 * 48, 48, 48}; // Exemple : pioche en bois
         case 6: return {2 * 48, 0 * 48, 48, 48}; // Exemple : bois
         case 7: return {2 * 48, 1 * 48, 48, 48}; // Exemple : bois
+        case 8: return {3 * 48, 0 * 48, 48, 48}; // Exemple : bois
+        case 9: return {3 * 48, 1 * 48, 48, 48}; // Exemple : bois
         default: return {0, 0, 48, 48}; // Valeur par défaut (icône vide)
     }
 }
@@ -819,19 +821,33 @@ void GameScreen::fillRemotedPlayer(int nbrePlayer) {
 }
 
 void GameScreen::loadMap(std::vector<std::vector<Cell>>& mapData) {
-     std::cout << "LOADF MAP initialized.\n";
+    if (mapData.empty() || mapData[0].empty()) {
+        std::cerr << "ERREUR : Map data invalide (vide)\n";
+        return;
+    }
+    
+    std::cout << "Chargement map " << mapData.size() << "x" << mapData[0].size() << "\n";
+    
+    // Charge la map dans ClientMap
     clientMap.loadMap(mapData);
+    
+    // Vérifie que la map est bien chargée
+    auto& loadedMap = clientMap.getMap();
+    if (loadedMap.empty() || loadedMap[0].empty()) {
+        std::cerr << "ERREUR : Échec du chargement de la map dans ClientMap\n";
+        return;
+    }
+    
+    std::cout << "Map chargée avec succès dans ClientMap : " 
+              << loadedMap.size() << "x" << loadedMap[0].size() << "\n";
     
     // Initialise d'abord le joueur local
     initPlayer(sf::Vector2f(0.f, 6000.f));
     
     // Vérifie ensuite que l'initialisation a réussi
-    if (!localPlayer.has_value()) {
-        std::cerr << "Erreur : échec de l'initialisation du joueur local.\n";
-        return;
-    }
     
-    std::cout << "Joueur local initialisé avec ID : " << localPlayer->getId() << std::endl;
+    
+    
 }
 
 void GameScreen::initPlayer(const sf::Vector2f& spawnPosition) {
