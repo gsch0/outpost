@@ -2,7 +2,7 @@
 #include <iostream>
 
 Game::Game(NetworkServer* server)
-    : currentPhase(GamePhase::Day), phaseTimer(5.0f),serverMap(), server(server), spawnTimer(spawnCooldown){
+    : currentPhase(GamePhase::Day), phaseTimer(20.0f),serverMap(), server(server), spawnTimer(spawnCooldown){
 
     
    
@@ -113,23 +113,9 @@ void Game::update(float deltaTime) {
     
     monsterSyncTimer -= deltaTime;
     if (monsterSyncTimer <= 0.f && !monsters.empty()) {
-        // 🚀 OPTIMISATION : Sync seulement si les monstres ont bougé
-        bool monstersHaveMoved = false;
-        for (const auto& monster : monsters) {
-            sf::Vector2f pos = monster->getPosition();
-            if (std::abs(pos.x - monster->getPosition().x) > 1.0f || 
-                std::abs(pos.y - monster->getPosition().y) > 1.0f) {
-                monstersHaveMoved = true;
-                break;
-            }
-        }
-        
-        if (monstersHaveMoved) {
-            auto packet = createMonsterPacket(monsters);
-            server->broadcast(packet);
-        }
-        
-        monsterSyncTimer = 0.33f; // Réduit de 0.2f à 0.33f (30 FPS au lieu de 50)
+        auto packet = createMonsterPacket(monsters);
+        server->broadcast(packet);
+        monsterSyncTimer = 0.2f; // Au lieu de 0.1f
     }
 
     

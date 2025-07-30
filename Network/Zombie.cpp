@@ -2,7 +2,7 @@
 #include <iostream>
 
 Zombie::Zombie()
-    : Monster(0, "Zombie", 50, 10, 50.f, MonsterType::Zombie) {
+    : Monster(0, "Zombie", 50, 10, 300.f, MonsterType::Zombie) {
     if (!zombieTexture.loadFromFile("Assets/zombie.png")) {
         std::cerr << "Erreur : Impossible de charger la texture zombie.png" << std::endl;
     }
@@ -13,7 +13,7 @@ Zombie::Zombie()
 }
 
 Zombie::Zombie(uint8_t id)
-    : Monster(id, "Zombie", 50, 10, 5.f, MonsterType::Zombie) {
+    : Monster(id, "Zombie", 50, 10, 15.f, MonsterType::Zombie) {
     if (!zombieTexture.loadFromFile("Assets/zombie.png")) {
         std::cerr << "Erreur : Impossible de charger la texture zombie.png" << std::endl;
     }
