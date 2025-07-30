@@ -63,7 +63,8 @@ void Game::update(float deltaTime) {
         switchPhase();
     }
 
-    constexpr size_t MAX_MONSTERS = 100;
+    constexpr size_t MAX_MONSTERS = 20;
+    
 
     if (currentPhase == GamePhase::Night && spawnTimer <= 0.0f) {
         const auto& players = server->getPlayersById();
@@ -76,8 +77,9 @@ void Game::update(float deltaTime) {
 
                 // Optionnel : vérifier que la position spawnPos est valide sur la map,
                 // si tu as une méthode de collision ou de type de terrain à tester.
-
-                auto zombie = std::make_unique<Zombie>();
+                std::cout<<"nextMonsterId: "<<static_cast<int>(nextMonsterId)<<std::endl;
+                auto zombie = std::make_unique<Zombie>(nextMonsterId++); // Passe l'ID au constructeur
+                
                 zombie->setPosition(spawnPos.x, spawnPos.y);
                 monsters.push_back(std::move(zombie));
 
@@ -89,11 +91,45 @@ void Game::update(float deltaTime) {
         spawnTimer = spawnCooldown;
     }
 
+    for (auto& monster : monsters) {
+        // Par défaut, cible la wardrobe
+        sf::Vector2f target = cartesianToIsometric(125, 125);
+
+        // Cherche le joueur le plus proche à moins de 128 pixels
+        float minDist = 128.f; // Réduit la distance pour que les monstres ciblent la wardrobe par défaut
+        for (const auto& [id, info] : server->getPlayersById()) {
+            float dist = std::hypot(info.position.x - monster->getPosition().x,
+                                info.position.y - monster->getPosition().y);
+            if (dist < minDist) {
+                minDist = dist;
+                target = info.position;
+            }
+        }
+
+        // Met à jour la position cible du monstre
+        monster->setTargetPosition(target);
+        monster->update(deltaTime);
+    }
+    
     monsterSyncTimer -= deltaTime;
     if (monsterSyncTimer <= 0.f && !monsters.empty()) {
-        auto packet = createMonsterPacket(monsters);
-        server->broadcast(packet);
-        monsterSyncTimer = monsterSyncCooldown;
+        // 🚀 OPTIMISATION : Sync seulement si les monstres ont bougé
+        bool monstersHaveMoved = false;
+        for (const auto& monster : monsters) {
+            sf::Vector2f pos = monster->getPosition();
+            if (std::abs(pos.x - monster->getPosition().x) > 1.0f || 
+                std::abs(pos.y - monster->getPosition().y) > 1.0f) {
+                monstersHaveMoved = true;
+                break;
+            }
+        }
+        
+        if (monstersHaveMoved) {
+            auto packet = createMonsterPacket(monsters);
+            server->broadcast(packet);
+        }
+        
+        monsterSyncTimer = 0.33f; // Réduit de 0.2f à 0.33f (30 FPS au lieu de 50)
     }
 
     

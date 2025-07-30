@@ -197,8 +197,8 @@ void NetworkClient::networkThreadFunc(const std::string& ip) {
                         
                         if (!decoded.empty()) {
                             
-                            std::cout << "Monsters data received: " << decoded.size() << " monsters.\n";
-                            // Ici tu peux utiliser decoded, ex :
+                            // std::cout << "Monsters data received: " << decoded.size() << " monsters.\n";
+                            // // Ici tu peux utiliser decoded, ex :
                             
                             
                             onMonstersReceived(std::move(decoded));

@@ -58,11 +58,12 @@ private:
     NetworkServer* server;
     std::vector<std::unique_ptr<Monster>> monsters;
     sf::Clock spawnClock;
-    float spawnCooldown = 10.0f; 
+    float spawnCooldown = 1.0f; 
     float PI = 3.14159265358979323846f;
     int width = 30;
     int height = 30;
-    float monsterSyncTimer = 0.f;
+    float monsterSyncTimer = 0.3f;
     const float monsterSyncCooldown = 0.1f;
-    
+    sf::Vector2f wardrobePosition = sf::Vector2f(125 * TILE_WIDTH * SCALE, 127 * TILE_VISIBLE_HEIGHT * SCALE);
+    uint8_t nextMonsterId = 1;
 };

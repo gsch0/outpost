@@ -491,13 +491,14 @@ std::vector<uint8_t> createMonsterPacket(const std::vector<std::unique_ptr<Monst
         // Position
         sf::Vector2f pos = monster->getPosition();
         int health = monster->getHealth();
-
+        uint8_t id = monster->getId();
         size_t oldSize = packet.size();
-        packet.resize(oldSize + sizeof(float)*2 + sizeof(int));
+        packet.resize(oldSize + sizeof(float)*2 + sizeof(int) + sizeof(uint8_t));
 
         std::memcpy(&packet[oldSize], &pos.x, sizeof(float));
         std::memcpy(&packet[oldSize + sizeof(float)], &pos.y, sizeof(float));
         std::memcpy(&packet[oldSize + sizeof(float)*2], &health, sizeof(int));
+        std::memcpy(&packet[oldSize + sizeof(float)*2 + sizeof(int)], &id, sizeof(uint8_t));
     }
     return packet;
 }
@@ -538,13 +539,16 @@ std::vector<std::unique_ptr<Monster>> decodeMonsterPacket(const uint8_t* data, s
 
         float x, y;
         int health;
-
+        uint8_t id;
         std::memcpy(&x, &data[index], sizeof(float)); 
         index += sizeof(float);
         std::memcpy(&y, &data[index], sizeof(float)); 
         index += sizeof(float);
         std::memcpy(&health, &data[index], sizeof(int)); 
-        index += sizeof(int);
+        index += sizeof(int);   
+        std::memcpy(&id, &data[index], sizeof(uint8_t));
+        index += sizeof(uint8_t);
+
 
         // std::cout << "  Position = (" << x << ", " << y << "), Health = " << health << "\n";
 
@@ -561,15 +565,10 @@ std::vector<std::unique_ptr<Monster>> decodeMonsterPacket(const uint8_t* data, s
 
         monster->setPosition(x, y);
         monster->setHealth(health);
+        monster->setId(id);
         monsters.push_back(std::move(monster));
     }
 
     return monsters;
-}
-
-std::vector<uint8_t> createRequestMapPacket() {
-    std::vector<uint8_t> packet;
-    packet.push_back(static_cast<uint8_t>(PacketType::RequestMap));
-    return packet;
 }
 

@@ -1,5 +1,6 @@
 #include "GameScreen.hpp"
 #include <iostream>
+#include "PerformanceProfiler.hpp"
 
 GameScreen::GameScreen(sf::RenderWindow& windowRef, std::atomic<bool>& running, GameState& stateRef, NetworkClient* clientPtr, int playerId)
     : window(windowRef), networkRunning(running), gameState(stateRef), client(clientPtr), id(playerId)
@@ -266,6 +267,44 @@ void GameScreen::handleClick(const sf::Vector2f& clickPos,bool isRightClick) {
 }
 
 
+void GameScreen::setMonsters(const std::vector<std::unique_ptr<Monster>>& monstersServer) {
+    std::lock_guard<std::mutex> lock(monstersMutex);
+    
+    // 🚀 OPTIMISATION : Utilise unordered_map pour O(1) lookups
+    std::unordered_map<uint8_t, size_t> existingMonstersIndex;
+    for (size_t i = 0; i < monsters.size(); ++i) {
+        if (monsters[i]) {
+            existingMonstersIndex[monsters[i]->getId()] = i;
+        }
+    }
+    
+    std::vector<std::unique_ptr<Monster>> newMonsters;
+    std::unordered_set<uint8_t> processedIds;
+    
+    // Met à jour ou réutilise les monstres existants
+    for (const auto& serverMonster : monstersServer) {
+        uint8_t id = serverMonster->getId();
+        processedIds.insert(id);
+        
+        auto it = existingMonstersIndex.find(id);
+        if (it != existingMonstersIndex.end()) {
+            // 🚀 RÉUTILISE le monstre existant (pas de clonage!)
+            auto& existingMonster = monsters[it->second];
+            existingMonster->setTargetPosition(serverMonster->getPosition());
+            existingMonster->setHealth(serverMonster->getHealth());
+            newMonsters.push_back(std::move(existingMonster));
+        } else {
+            // Nouveau monstre : clone seulement si nécessaire
+            auto cloned = serverMonster->clone();
+            cloned->setTargetPosition(serverMonster->getPosition());
+            newMonsters.push_back(std::move(cloned));
+        }
+    }
+    
+    // Remplace l'ancienne liste
+    monsters = std::move(newMonsters);
+}
+
 sf::IntRect getTextureRectForItemId(uint8_t itemId) {
     switch (itemId) {
         case 2: return {0 * 48, 0 * 48, 48, 48}; // Exemple : bois
@@ -375,8 +414,15 @@ void GameScreen::update() {
         player.update();
     }
 
+    {
+        std::lock_guard<std::mutex> lock(monstersMutex);
+        for (auto& monster : monsters) {
+            monster->update(deltaTime);
+        }
+    }
     
-    if (now - lastSendTime >= std::chrono::milliseconds(20)) {
+    // 🚀 OPTIMISATION : Réduction fréquence d'envoi des mouvements
+    if (now - lastSendTime >= std::chrono::milliseconds(33)) { // 30 FPS au lieu de 50
         if (localPlayer) {
             auto moves = localPlayer->getMoves();
             if (!moves.empty()) {
@@ -694,9 +740,13 @@ void GameScreen::useHotbarItem(int hotbarIndex) {
 }
 
 void GameScreen::render() {
+    PROFILE_START("Total_Render");
     
+    PROFILE_START("Map_Render");
     window.setView(cameraView);
     clientMap.render(window, cameraView);
+    PROFILE_END("Map_Render");
+    
     if (nightAlpha > 0.0f) {
         sf::View oldView = window.getView();
         window.setView(window.getDefaultView());
@@ -708,30 +758,56 @@ void GameScreen::render() {
         window.setView(oldView);
     }
 
-//    std::cout << "[DEBUG] Début du render() - nb de monstres: " << monsters.size() << std::endl;
-    std::vector<std::unique_ptr<Monster>> monstersCopy;
+    // 🚀 OPTIMISATION : Rendu direct avec lock minimal
+    PROFILE_START("Monster_Render");
     {
         std::lock_guard<std::mutex> lock(monstersMutex);
-        // Clone les pointeurs (attention à la copie profonde)
-        for (const auto& m : monsters) {
-            monstersCopy.push_back(m->clone());
+        for (const auto& monster : monsters) {
+            if (monster) {
+                monster->draw(window);
+                // Debug pour zombie ID 1
+                if (monster->getId() == 1) {
+                    sf::Vector2f zombiePos = monster->getPosition();
+                    
+                    sf::Text positionText;
+                    positionText.setFont(font);
+                    positionText.setString("Zombie ID 1: (" + 
+                        std::to_string(static_cast<int>(zombiePos.x)) + ", " + 
+                        std::to_string(static_cast<int>(zombiePos.y)) + ")");
+                    positionText.setCharacterSize(16);
+                    positionText.setFillColor(sf::Color::Yellow);
+
+                    sf::Text playertext;
+                    playertext.setFont(font);
+                    playertext.setString("Player (" + 
+                        std::to_string(static_cast<int>(localPlayer->getPosition().x)) + ", " + 
+                        std::to_string(static_cast<int>(localPlayer->getPosition().y)) + ")");
+                    playertext.setCharacterSize(16);
+                    playertext.setFillColor(sf::Color::Yellow);
+
+                    sf::View oldView = window.getView();
+                    window.setView(window.getDefaultView());
+                    positionText.setPosition(10.f, 10.f);
+                    playertext.setPosition(10.f, 30.f);
+                    window.draw(positionText);
+                    window.draw(playertext);
+                    window.setView(oldView);
+                }
+            }
         }
     }
-    for (const auto& monster : monstersCopy) {
-        if (!monster) continue;
-        auto pos = monster->getPosition();
-        monster->setPosition(pos.x, pos.y);
-        monster->draw(window);
-    }
+    PROFILE_END("Monster_Render");
 
-
+    PROFILE_START("Player_Render");
     for (auto& player : remotePlayers) {
         player.render(window);
     }
 
     if (localPlayer)
         localPlayer->render(window);
+    PROFILE_END("Player_Render");
 
+    PROFILE_START("UI_Render");
     if (inventoryOpen) {
         // Sauvegarde la vue courante (camera)
         sf::View oldView = window.getView();
@@ -759,7 +835,17 @@ void GameScreen::render() {
     window.setView(window.getDefaultView());
     renderHotbar();
     window.setView(oldView);
+    PROFILE_END("UI_Render");
     
+    PROFILE_END("Total_Render");
+    
+    // Affiche les résultats toutes les 60 frames
+    static int frameCount = 0;
+    if (++frameCount >= 60) {
+        PROFILE_PRINT();
+        PROFILE_RESET();
+        frameCount = 0;
+    }
 }
 
 

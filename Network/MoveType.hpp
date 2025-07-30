@@ -13,3 +13,9 @@ enum class MoveType : uint8_t {
     DownRight = 7,
     DownLeft = 8,
 };
+
+enum class MonsterType : uint8_t {
+    Zombie = 0,
+    Slime = 1,
+    // Add more monster types as needed
+};

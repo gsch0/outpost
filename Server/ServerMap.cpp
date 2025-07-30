@@ -5,10 +5,9 @@ ServerMap::ServerMap(): gen(std::random_device{}()),
       distribCluster(0, CLUSTER_LUCK - 1) ,
       distribPropagate(0, CLUSTER_PROPAGATE_LUCK - 1) {
 
-    std::cout << "ServerMap constructor starting...\n";
     createMap();
-    std::cout << "ServerMap initialized with map size: " << map.size() << "x" 
-              << (map.empty() ? 0 : map[0].size()) << "\n";
+    
+    std::cout << "ServerMap initialized.\n";
 }
 
 
@@ -98,13 +97,6 @@ void ServerMap::placeTile(int x, int y, const Tile& tile) {
     }
 }
 Cell& ServerMap::getCell(int x, int y){
-    if (map.empty() || y < 0 || y >= static_cast<int>(map.size()) || 
-        map[0].empty() || x < 0 || x >= static_cast<int>(map[0].size())) {
-        // Retourner une cellule statique vide en cas d'erreur
-        static Cell emptyCell;
-        std::cerr << "Accès hors limites à getCell(" << x << ", " << y << ")\n";
-        return emptyCell;
-    }
     return map[y][x];
 }
 
